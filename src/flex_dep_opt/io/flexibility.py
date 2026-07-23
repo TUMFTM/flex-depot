@@ -1,10 +1,8 @@
 from __future__ import annotations
 
-from typing import List
 import pandas as pd
 
-
-REQUIRED_COLS: List[str] = [
+REQUIRED_COLS: list[str] = [
     "time",
     "Power_lower_kW",
     "Power_upper_kW",
@@ -16,7 +14,7 @@ REQUIRED_COLS: List[str] = [
 # =============================================================================
 # CSV I/O: flexibility bounds
 # =============================================================================
-def read_flexibility_bounds_csv(path: str, tz: str = "Europe/Berlin") -> pd.DataFrame:
+def read_flexibility_bounds_csv(path: str, tz: str = "UTC") -> pd.DataFrame:
     """
     Read flexibility bounds CSV and return a time-indexed DataFrame.
 
@@ -36,7 +34,10 @@ def read_flexibility_bounds_csv(path: str, tz: str = "Europe/Berlin") -> pd.Data
     - Fails on duplicate timestamps
     - Ensures tz-aware DatetimeIndex
     """
-    df = pd.read_csv(path)
+    # round_trip: the default C-engine float parser is not correctly rounded and
+    # can flip the ordering of lower/upper bounds that collapse to the same
+    # value up to ~1 ULP (observed for fleet 6 at 2026-01-10 20:45 UTC).
+    df = pd.read_csv(path, float_precision="round_trip")
 
     missing = [c for c in REQUIRED_COLS if c not in df.columns]
     if missing:
@@ -89,22 +90,24 @@ def align_and_validate_flexibility_bounds(
     bounds: pd.DataFrame,
     time_index: pd.DatetimeIndex,
     *,
-    require_complete: bool = True,
-    check_band_consistency: bool = True,
     expected_len: int | None = None,
+    band_tolerance: float = 1e-6,
 ) -> pd.DataFrame:
     """
-    Align flexibility bounds to a target time_index and optionally validate consistency.
+    Align flexibility bounds to a target time_index and validate consistency.
 
     Steps
     -----
     1) Ensure DatetimeIndex and required columns
     2) (Optional) ensure `time_index` has an expected length (useful for N vs N+1)
     3) Sort and reindex to the target time_index
-    4) Validate completeness (optional)
-    5) Validate band consistency (optional):
+    4) Validate completeness (no missing timestamps after reindexing)
+    5) Validate band consistency:
          - Power_lower_kW <= Power_upper_kW
          - Capacity_lower_kWh <= Capacity_upper_kWh
+       Violations up to `band_tolerance` (float noise on collapsed bands) are
+       repaired by snapping the lower bound onto the upper bound; larger
+       violations raise.
 
     Parameters
     ----------
@@ -112,13 +115,12 @@ def align_and_validate_flexibility_bounds(
         Raw bounds DataFrame (time-indexed).
     time_index:
         Target index to align to. For MPC/state alignment this is often the *state index* of length N+1.
-    require_complete:
-        If True, raises if any timestamps are missing after reindexing.
-    check_band_consistency:
-        If True, checks lower <= upper for power and energy bands.
     expected_len:
         Optional length check for `time_index`. This is a lightweight guardrail to avoid accidental mixing of decision index (N) and state index (N+1).
         Example: pass expected_len=N+1 when aligning state bounds.
+    band_tolerance:
+        Maximum lower-over-upper violation (kW / kWh) that is treated as float
+        noise and repaired instead of raising.
 
     Returns
     -------
@@ -136,9 +138,7 @@ def align_and_validate_flexibility_bounds(
         raise ValueError("time_index must be timezone-aware")
 
     if expected_len is not None and len(time_index) != int(expected_len):
-        raise ValueError(
-            f"time_index length mismatch: got {len(time_index)}, expected {int(expected_len)}"
-        )
+        raise ValueError(f"time_index length mismatch: got {len(time_index)}, expected {int(expected_len)}")
 
     missing_cols = [c for c in REQUIRED_COLS if c != "time" and c not in bounds.columns]
     if missing_cols:
@@ -150,23 +150,28 @@ def align_and_validate_flexibility_bounds(
     # -------------------------------------------------------------------------
     # Completeness check: do we have bounds for every required timestamp?
     # -------------------------------------------------------------------------
-    if require_complete and b.isnull().any().any():
+    if b.isnull().any().any():
         missing_idx = b[b.isnull().any(axis=1)].index[:5]
         raise ValueError(f"Missing flexibility bounds for timestamps (examples): {list(missing_idx)}")
 
     # -------------------------------------------------------------------------
     # Physical / logical consistency: lower bounds must not exceed upper bounds
     # -------------------------------------------------------------------------
-    if check_band_consistency:
-        bad_power = b["Power_lower_kW"] > b["Power_upper_kW"]
-        bad_energy = b["Capacity_lower_kWh"] > b["Capacity_upper_kWh"]
+    for lower_col, upper_col, label in (
+        ("Power_lower_kW", "Power_upper_kW", "power"),
+        ("Capacity_lower_kWh", "Capacity_upper_kWh", "energy"),
+    ):
+        violation = b[lower_col] - b[upper_col]
 
-        if bad_power.any():
-            ex = b.index[bad_power][:5]
-            raise ValueError(f"Inconsistent power band (lower > upper) at: {list(ex)}")
+        # Collapsed bands (lower == upper) carry ~1-ULP float noise; snap them
+        # instead of failing the whole run.
+        tiny = (violation > 0) & (violation <= band_tolerance)
+        if tiny.any():
+            b.loc[tiny, lower_col] = b.loc[tiny, upper_col]
 
-        if bad_energy.any():
-            ex = b.index[bad_energy][:5]
-            raise ValueError(f"Inconsistent energy band (lower > upper) at: {list(ex)}")
+        bad = violation > band_tolerance
+        if bad.any():
+            ex = b.index[bad][:5]
+            raise ValueError(f"Inconsistent {label} band (lower > upper) at: {list(ex)}")
 
     return b
