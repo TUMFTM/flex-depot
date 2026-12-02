@@ -1,6 +1,7 @@
 """
 Single sensitivity figure for the illustrative example (170 mm full page).
 
+
 One figure for the whole sensitivity analysis, in two tiers that share the same
 quantity -- the relative deviation of the gross-profit advantage over the
 static-price reference S0, delta(x) = advantage(x)/advantage(S3) - 1, in percent:
