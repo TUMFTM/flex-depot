@@ -61,6 +61,7 @@ LOCAL_TZ = "Europe/Berlin"
 
 IMB_COLOR = "#7850A0"  # reBAP purple
 SELL_ALPHA = 0.35  # translucent = sell, solid = buy
+REFERENCE_PEAK_COLOR = "#444444"  # grid-limit line, matches the disaggregation figure
 
 
 def _read_dispatch(csv_path: Path) -> pd.DataFrame:
@@ -87,7 +88,12 @@ def _load_prices(run_dir: Path, index: pd.DatetimeIndex):
         fcr_prices = (
             get_fcr_prices(fcr_cfg["prices_source"]).tz_convert(LOCAL_TZ).reindex(index, method="ffill")
         )
-    return prices, fcr_prices
+
+    try:
+        reference_peak = float(cfg["optimization"]["net_tariff"]["reference_peak_kw"])
+    except (KeyError, TypeError, ValueError):
+        reference_peak = None
+    return prices, fcr_prices, reference_peak
 
 
 def main() -> int:
@@ -102,7 +108,7 @@ def main() -> int:
         return 1
 
     dispatch = _read_dispatch(dispatch_csv)
-    prices, fcr_prices = _load_prices(run_dir, dispatch.index)
+    prices, fcr_prices, reference_peak = _load_prices(run_dir, dispatch.index)
 
     # tz-naive local time for plotting (bars and lines share one x basis)
     x = dispatch.index.tz_localize(None)
@@ -133,6 +139,11 @@ def main() -> int:
     )
     ax_pw.step(x, dispatch["p_net_kw"], where="post", lw=1.2, color="black", label="Net depot power")
     ax_pw.axhline(0.0, color="black", lw=0.5)
+    if reference_peak is not None:
+        for sign in (1.0, -1.0):
+            ax_pw.axhline(
+                sign * reference_peak, color=REFERENCE_PEAK_COLOR, lw=0.8, linestyle=(0, (5, 4))
+            )
     ax_pw.set_ylabel("Power (kW)")
 
     # (d) energy band + energy state
@@ -282,8 +293,19 @@ def main() -> int:
     legend_handles += [
         Patch(facecolor=BAND_GRAY, label="Power/energy bounds"),
         plt.Line2D([], [], color="black", lw=1.2, label="Optimized schedule"),
-        *handles_pos,
     ]
+    if reference_peak is not None:
+        legend_handles.append(
+            plt.Line2D(
+                [],
+                [],
+                color=REFERENCE_PEAK_COLOR,
+                lw=0.8,
+                linestyle=(0, (5, 4)),
+                label="Reference peak (=grid limit)",
+            )
+        )
+    legend_handles += [*handles_pos]
     fig.legend(
         handles=legend_handles,
         loc="upper center",
