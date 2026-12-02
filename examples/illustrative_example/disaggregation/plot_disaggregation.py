@@ -249,7 +249,12 @@ def make_figure(result_dir: Path = DEFAULT_RESULT_DIR) -> "plt.Figure":
             label="Sum of disaggregated vehicles",
         ),
         plt.Line2D(
-            [], [], color=REFERENCE_PEAK_COLOR, linewidth=0.8, linestyle=(0, (5, 4)), label="Reference peak"
+            [],
+            [],
+            color=REFERENCE_PEAK_COLOR,
+            linewidth=0.8,
+            linestyle=(0, (5, 4)),
+            label="Reference peak (=grid limit)",
         ),
         blank,
         Patch(facecolor=FALLBACK_SHADE, alpha=FALLBACK_SHADE_ALPHA, label="Imbalance fallback"),
