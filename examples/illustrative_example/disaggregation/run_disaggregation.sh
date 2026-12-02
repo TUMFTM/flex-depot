@@ -21,12 +21,16 @@ set -u
 cd "$(dirname "$0")/../../.." || exit 1
 
 # Pin the interpreter to THIS repo's venv (see run_all.sh for the rationale).
+# A bare `python` fallback could silently run a different flex_dep_opt install,
+# so fail fast if the venv is missing instead of guessing.
 if [ -x ".venv/Scripts/python.exe" ]; then
-    PY=".venv/Scripts/python.exe"
+    PY=".venv/Scripts/python.exe"          # Windows (Git Bash) venv layout
 elif [ -x ".venv/bin/python" ]; then
-    PY=".venv/bin/python"
+    PY=".venv/bin/python"                   # POSIX venv layout
 else
-    PY="python"
+    echo "ERROR: flex-depot venv interpreter not found under $PWD/.venv" >&2
+    echo "Create it (python -m venv .venv && .venv/*/pip install -e .) or fix the path." >&2
+    exit 1
 fi
 
 DISAGG_DIR="examples/illustrative_example/disaggregation"

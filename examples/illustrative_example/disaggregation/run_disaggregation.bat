@@ -17,8 +17,14 @@ REM Go to the repository root (data paths in the TOMLs are repo-relative).
 cd /d "%~dp0..\..\.."
 
 REM Pin the interpreter to THIS repo's venv (see run_all.bat for the rationale).
+REM A bare `python` fallback could silently run a different flex_dep_opt install,
+REM so fail fast if the venv is missing instead of guessing.
 set "PY=%CD%\.venv\Scripts\python.exe"
-if not exist "%PY%" set "PY=python"
+if not exist "%PY%" (
+    echo ERROR: flex-depot venv interpreter not found at "%PY%". 1>&2
+    echo Create it: run  python -m venv .venv  then  .venv\Scripts\pip install -e .  -- or fix the path. 1>&2
+    exit /b 1
+)
 
 set "DISAGG_DIR=examples\illustrative_example\disaggregation"
 set "QUICKSTART_TOML=src\flex_dep_opt\config\settings_quickstart.toml"
