@@ -114,6 +114,35 @@ def compute_cashflows_per_step(
             cf_df["IMB Cashflow [€/step]"] = (-pos_price * p_pos + neg_price * p_neg) * dt
 
     # -------------------------------------------------------------------------
+    # Optional: clip-settlement cashflow (reBAP).
+    # Clamping the carried virtual-battery state back onto the band removes or
+    # adds energy with no physical flow. That energy is booked as imbalance at
+    # the reBAP so none is left unaccounted. The clip is already an energy
+    # (kWh), so no dt factor is applied. Sign mapping mirrors the imbalance
+    # cashflow (import-positive):
+    #   clip_lb_kwh (state topped up, import direction,  Unterdeckung) → pay  IMB_POS
+    #   clip_ub_kwh (state trimmed,  export direction,   Überdeckung)  → earn IMB_NEG
+    # -------------------------------------------------------------------------
+    has_clip = ("clip_lb_kwh" in dispatch.columns) or ("clip_ub_kwh" in dispatch.columns)
+    if has_clip and ("IMB_POS" in prices_by_market) and ("IMB_NEG" in prices_by_market):
+        zero = pd.Series(0.0, index=dispatch.index)
+        clip_lb = dispatch.get("clip_lb_kwh", zero).astype(float).fillna(0.0)
+        clip_ub = dispatch.get("clip_ub_kwh", zero).astype(float).fillna(0.0)
+
+        pos_price = prices_by_market["IMB_POS"]
+        neg_price = prices_by_market["IMB_NEG"]
+
+        idx = dispatch.index.intersection(pos_price.index).intersection(neg_price.index)
+        if len(idx) > 0 and (clip_lb.abs().sum() + clip_ub.abs().sum()) > 0:
+            clip_lb = clip_lb.reindex(idx).fillna(0.0)
+            clip_ub = clip_ub.reindex(idx).fillna(0.0)
+            pos_price = pos_price.reindex(idx)
+            neg_price = neg_price.reindex(idx)
+
+            cf_clip = -pos_price * clip_lb + neg_price * clip_ub
+            cf_df["Clip Settlement Cashflow [€/step]"] = cf_clip.reindex(dispatch.index, fill_value=0.0)
+
+    # -------------------------------------------------------------------------
     # FCR activation cashflow: reBAP settlement of FCR droop energy.
     # Sign/price mapping (import-positive, consistent with PASS-2 imbalance):
     #   p_droop < 0 (upward FCR, export, BKV Überdeckung)  → earn IMB_NEG price
@@ -404,6 +433,10 @@ def compute_kpis(
         Applied to absolute traded energy volume in DA/ID.
     - imb_cost_eur:
         Magnitude derived from "IMB Cashflow [€/step]" if present.
+    - clip_settlement_eur:
+        reBAP settlement of energy added/removed by clamping the carried
+        virtual-battery state back onto the band; already included in
+        gross_profit_eur so no clipped energy is left unaccounted.
     - trade_steps:
         Count of committed trades based on commit_df.
     - buy/sell/net energy:
@@ -440,14 +473,19 @@ def compute_kpis(
     if "FCR Activation Cashflow [€/step]" in cf_df.columns:
         fcr_activation_cf_eur = float(cf_df["FCR Activation Cashflow [€/step]"].sum())
 
+    clip_settlement_eur = 0.0
+    if "Clip Settlement Cashflow [€/step]" in cf_df.columns:
+        clip_settlement_eur = float(cf_df["Clip Settlement Cashflow [€/step]"].sum())
+
     total_cf_eur = float(cf_df["Total Cashflow [€/step]"].sum())
 
-    # total CF (DA/ID + IMB + FCR) plus fees (negative), minus battery-cycling
-    # cost (degradation proxy) so gross profit matches the optimization objective.
+    # total CF (DA/ID + IMB + FCR + clip settlement) plus fees (negative), minus
+    # battery-cycling cost (degradation proxy) so gross profit matches the
+    # optimization objective and leaves no clipped energy unaccounted.
     gross_profit_eur = total_cf_eur + fees_eur - float(cycling_cost_eur)
     trading_profit_eur = (
-        total_cf_eur - imb_cost_eur - fcr_cf_eur - fcr_activation_cf_eur
-    )  # total CF less IMB, FCR capacity, and FCR activation → pure scheduled-market (DA/ID) CF
+        total_cf_eur - imb_cost_eur - fcr_cf_eur - fcr_activation_cf_eur - clip_settlement_eur
+    )  # total CF less IMB, FCR capacity/activation and clip settlement → pure scheduled-market (DA/ID) CF
 
     # Per-market cashflow breakdown (scheduled markets only; IMB and FCR are
     # already reported via imb_cost_eur / fcr_revenue_eur).
@@ -465,6 +503,7 @@ def compute_kpis(
         **per_market_cf,
         "fees_eur": float(fees_eur),
         "imb_cost_eur": float(imb_cost_eur),
+        "clip_settlement_eur": float(clip_settlement_eur),
         "fcr_activation_cf_eur": float(fcr_activation_cf_eur),
         "trade_steps": int(trade_steps),
         "net_kwh": float(net_kwh),

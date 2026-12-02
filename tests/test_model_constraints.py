@@ -9,7 +9,7 @@ import pytest
 
 from flex_dep_opt.domain.depot import Depot
 from flex_dep_opt.opt.model import flexibility_commercialization
-from flex_dep_opt.opt.solve import solve_model
+from flex_dep_opt.opt.solve import extract_dispatch, solve_model
 
 _TZ = "Europe/Berlin"
 _ORIGIN = pd.Timestamp("2026-01-01 00:00", tz=_TZ)
@@ -198,3 +198,68 @@ def test_solved_dispatch_respects_flex_band(solver_name):
         f"E above E_upper at states {violations_e_hi.tolist()}: "
         f"E={E[violations_e_hi]}, E_upper={e_hi_v[violations_e_hi]}"
     )
+
+
+@pytest.mark.parametrize("solver_name", ["highs"])
+def test_energy_band_slack_extracted_and_aligned(solver_name):
+    """
+    With allow_imbalance=True the model carries energy-band slack variables that
+    relax [E_lower, E_upper] as a last resort. When the pinned initial state lies
+    far outside a tight band the relaxation is unavoidable, so the slack must be
+    positive, and extract_dispatch must surface it as e_slack_up_kwh/e_slack_dn_kwh
+    aligned to the post-decision state E[t+1] (same convention as E_next_kWh).
+    """
+    n = 4
+    freq = pd.tseries.frequencies.to_offset(pd.Timedelta(hours=1.0))
+    idx = pd.date_range(_ORIGIN, periods=n, freq=freq, tz=_TZ)
+    state_idx = pd.date_range(_ORIGIN, periods=n + 1, freq=freq, tz=_TZ)
+
+    # Tight energy band [0, 100] kWh with modest power limits: the pinned start
+    # E0 = 5000 kWh cannot be brought inside the band within the horizon, so the
+    # upper slack must absorb the excess at every state.
+    bounds = pd.DataFrame(
+        {
+            "Power_lower_kW": [-200.0] * (n + 1),
+            "Power_upper_kW": [200.0] * (n + 1),
+            "Capacity_lower_kWh": 0.0,
+            "Capacity_upper_kWh": 100.0,
+        },
+        index=state_idx,
+    )
+    depot = Depot(eta_grid2depot=1.0, eta_depot2grid=1.0, grid_connection_limit=5000.0)
+    prices_s = {"DA": pd.Series([0.05, 0.20, 0.08, 0.35], index=idx)}
+    masks = {"DA": pd.Series(True, index=idx)}
+    committed = {"DA": pd.Series(0.0, index=idx)}
+    imb = pd.Series(0.10, index=idx)
+
+    m = flexibility_commercialization(
+        depot=depot,
+        prices_by_market=prices_s,
+        timestep_hours=1.0,
+        virtual_arbitrage=False,
+        cycling_cost_eur_per_kwh=0.0,
+        market_activity_mask=masks,
+        committed_positions=committed,
+        flexibility_bounds=bounds,
+        allow_imbalance=True,
+        imbalance_prices_pos=imb,
+        imbalance_prices_neg=imb,
+        imbalance_volume_penalty_eur_per_kwh=0.0,
+    )
+    m.E0.set_value(5000.0)
+    solve_model(m, solver_name=solver_name)
+
+    df = extract_dispatch(m, idx)
+
+    assert "e_slack_up_kwh" in df.columns and "e_slack_dn_kwh" in df.columns
+    assert len(df) == n
+    assert (df["e_slack_up_kwh"] >= -1e-6).all()
+    assert (df["e_slack_dn_kwh"] >= -1e-6).all()
+
+    # The excess above the tight band must be relaxed via the upper slack.
+    assert df["e_slack_up_kwh"].iloc[0] > 1.0, "upper band slack should absorb the out-of-band start"
+
+    # Alignment: the published slack is the one on the post-decision state E[t+1].
+    S = list(m.S)
+    expected_up = [float(pyo.value(m.e_slack_up[S[t + 1]])) for t in range(n)]
+    np.testing.assert_allclose(df["e_slack_up_kwh"].to_numpy(), expected_up, atol=1e-6)

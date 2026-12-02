@@ -527,6 +527,25 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
                     _model.energy_term_hard.activate()
 
             # --------------------------------------------------------
+            # 9.4c) Clipping diagnostic
+            # --------------------------------------------------------
+            # The carried energy state is pushed back onto the band edge in
+            # `_set_E0` when it lands outside this window's band (a correction
+            # without a physical flow). Record the signed magnitude per band
+            # edge here, before the clamp is applied, so it can be settled as
+            # imbalance in postprocessing. The 1e-6 guard matches the clamp's
+            # tolerance so float noise is not counted as a correction.
+            clip_lb_kwh = 0.0
+            clip_ub_kwh = 0.0
+            if window_flexibility_bounds is not None and i > 0:
+                lb0 = float(window_flexibility_bounds["Capacity_lower_kWh"].iloc[0])
+                ub0 = float(window_flexibility_bounds["Capacity_upper_kWh"].iloc[0])
+                if E_state < lb0 - 1e-6:
+                    clip_lb_kwh = lb0 - E_state
+                elif E_state > ub0 + 1e-6:
+                    clip_ub_kwh = E_state - ub0
+
+            # --------------------------------------------------------
             # 9.5) Solve optimization problem (Two-pass)
             # --------------------------------------------------------
             solved = False
@@ -589,6 +608,15 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
             dispatch_window = extract_dispatch(model, window_idx)
             first_row = dispatch_window.iloc[0].copy()
             first_row["used_rebap"] = used_rebap
+            # Per-step feasibility diagnostics (clipping, imbalance volume; the
+            # energy-band slack columns are carried through from extract_dispatch
+            # on PASS2 steps).
+            first_row["clip_lb_kwh"] = clip_lb_kwh
+            first_row["clip_ub_kwh"] = clip_ub_kwh
+            first_row["imb_volume_kwh"] = (
+                abs(float(first_row.get("p_imb_pos_kw", 0.0)))
+                + abs(float(first_row.get("p_imb_neg_kw", 0.0)))
+            ) * step_hours
             first_row.name = window_idx[0]
             if current_time >= report_start:  # skip warm-up steps in recorded results
                 rows.append(first_row)

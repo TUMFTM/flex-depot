@@ -100,6 +100,17 @@ def _scenario_row(scenario: str, run_dir: Path, runtime_s: float) -> dict:
         "imb_cost_eur": float(kpis["imb_cost_eur"]),
         "pass2_steps": int(kpis["pass2_steps"]),
         "pass2_fraction_pct": float(kpis["pass2_fraction_pct"]),
+        # Feasibility diagnostics: band-slack and clipping corrections separated
+        # from imbalance procurement. Zero under energy-conserving operation.
+        "eslack_steps": int(kpis.get("eslack_steps", 0)),
+        "eslack_kwh": float(kpis.get("eslack_kwh", 0.0)),
+        "imb_steps": int(kpis.get("imb_steps", 0)),
+        "imb_volume_kwh": float(kpis.get("imb_volume_kwh", 0.0)),
+        "clip_steps": int(kpis.get("clip_steps", 0)),
+        "clip_kwh_lb": float(kpis.get("clip_kwh_lb", 0.0)),
+        "clip_kwh_ub": float(kpis.get("clip_kwh_ub", 0.0)),
+        "clip_kwh_max": float(kpis.get("clip_kwh_max", 0.0)),
+        "clip_settlement_eur": float(kpis.get("clip_settlement_eur", 0.0)),
         "da_forecast_mae_eur_per_kwh": kpis.get("da_forecast_mae_eur_per_kwh", ""),
         "id_forecast_mae_eur_per_kwh": kpis.get("id_forecast_mae_eur_per_kwh", ""),
         "solver": settings["simulation"]["solver"],
