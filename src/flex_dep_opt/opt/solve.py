@@ -299,6 +299,16 @@ def extract_dispatch(model: pyo.ConcreteModel, time_index: pd.DatetimeIndex) -> 
         df["p_imb_neg_kw"] = [pyo.value(model.p_imb_neg[t]) for t in model.T]
 
     # -------------------------
+    # Energy-band slack (optional, present only when the model relaxes the band
+    # in the imbalance fallback). Reported at the post-decision state E[t+1],
+    # aligned to time_index like E_next_kWh, so the first recorded step carries
+    # the relaxation of the state it actually produces.
+    # -------------------------
+    if hasattr(model, "e_slack_up"):
+        df["e_slack_up_kwh"] = [float(pyo.value(model.e_slack_up[t + 1])) for t in T_list]
+        df["e_slack_dn_kwh"] = [float(pyo.value(model.e_slack_dn[t + 1])) for t in T_list]
+
+    # -------------------------
     # Grid-fee import (optional): billable import power per step.
     # -------------------------
     if hasattr(model, "p_grid_imp"):

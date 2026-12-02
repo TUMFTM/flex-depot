@@ -5,6 +5,10 @@ End-to-end regression test: the full MPC + postprocessing run of the quick-start
 The nonzero pass-2 steps and imbalance cost are expected: FCR activation in the current
 quarter-hour can no longer be netted on the intraday market and settles via reBAP (see the
 modelling note in examples/illustrative_example/README.md).
+
+The fallback here stays energy-conserving: the carried state is never clamped (clip_* = 0)
+and the energy band is never relaxed (eslack_* = 0); only reBAP imbalance is used. These
+diagnostics are guarded so the energy-conserving property does not silently regress.
 """
 
 from pathlib import Path
@@ -45,6 +49,12 @@ _GOLDEN = {
     "trade_steps": 166,
     "fcr_slots_committed": 11,
     "pass2_steps": 13,
+    # Feasibility diagnostics — imbalance is used, clipping and band slack are not
+    "imb_steps": 13,
+    "imb_volume_kwh": 110.367,
+    "clip_steps": 0,
+    "eslack_steps": 0,
+    "clip_settlement_eur": 0.0,
 }
 
 
@@ -63,9 +73,20 @@ def test_example_kpis(tmp_path, monkeypatch):
     assert int(kpis["trade_steps"]) == _GOLDEN["trade_steps"]
     assert int(kpis["fcr_slots_committed"]) == _GOLDEN["fcr_slots_committed"]
     assert int(kpis["pass2_steps"]) == _GOLDEN["pass2_steps"]
+    assert int(kpis["imb_steps"]) == _GOLDEN["imb_steps"]
+
+    # Energy-conserving fallback: no clipping, no band relaxation, nothing to settle.
+    assert int(kpis["clip_steps"]) == _GOLDEN["clip_steps"]
+    assert int(kpis["eslack_steps"]) == _GOLDEN["eslack_steps"]
+    assert float(kpis["clip_kwh_lb"]) == 0.0
+    assert float(kpis["clip_kwh_ub"]) == 0.0
+    assert float(kpis["clip_kwh_max"]) == 0.0
+    assert float(kpis["eslack_kwh"]) == 0.0
+    assert float(kpis["clip_settlement_eur"]) == _GOLDEN["clip_settlement_eur"]
 
     # Float KPIs: 0.1 % relative tolerance
     for key in (
+        "imb_volume_kwh",
         "gross_profit_eur",
         "cycling_cost_eur",
         "cycling_cost_scheduled_eur",

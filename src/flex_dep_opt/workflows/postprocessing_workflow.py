@@ -210,6 +210,38 @@ def evaluate(result: SimulationResult) -> Evaluation:
     kpis["pass2_fraction_pct"] = round(pass2_steps / len(dispatch) * 100, 4) if len(dispatch) > 0 else 0.0
 
     # -------------------------------------------------------------------------
+    # Feasibility diagnostics:
+    #   - clipping: how often and how much the carried VB state was clamped back
+    #     onto the band (a correction without a physical flow, settled at reBAP);
+    #   - energy-band slack: steps where the imbalance fallback relaxed the band,
+    #     and the cumulative relaxation volume;
+    #   - imbalance: steps with reBAP procurement and the cumulative volume.
+    # Energy-conserving operation (no fallback) leaves all of these at zero.
+    # -------------------------------------------------------------------------
+    def _col(name: str) -> pd.Series:
+        return (
+            dispatch[name].astype(float).fillna(0.0) if name in dispatch.columns else pd.Series(dtype=float)
+        )
+
+    clip_lb = _col("clip_lb_kwh")
+    clip_ub = _col("clip_ub_kwh")
+    clip_total = clip_lb.add(clip_ub, fill_value=0.0)
+    kpis["clip_steps"] = int((clip_total > 0).sum())
+    kpis["clip_kwh_lb"] = float(clip_lb.sum())
+    kpis["clip_kwh_ub"] = float(clip_ub.sum())
+    kpis["clip_kwh_max"] = float(clip_total.max()) if not clip_total.empty else 0.0
+
+    eslack_up = _col("e_slack_up_kwh")
+    eslack_dn = _col("e_slack_dn_kwh")
+    eslack_total = eslack_up.add(eslack_dn, fill_value=0.0)
+    kpis["eslack_steps"] = int((eslack_total > 1e-6).sum())
+    kpis["eslack_kwh"] = float(eslack_total.sum())
+
+    imb_vol = _col("imb_volume_kwh")
+    kpis["imb_steps"] = int((imb_vol > 0).sum())
+    kpis["imb_volume_kwh"] = float(imb_vol.sum())
+
+    # -------------------------------------------------------------------------
     # Price foresight: MPC decisions used forecast prices where configured (an
     # external forecast CSV and/or a synthetic AR(1) forecast error); cashflows
     # above are always settled on realized prices.
