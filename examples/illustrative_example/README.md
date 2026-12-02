@@ -162,7 +162,7 @@ python -m flex_dep_opt run-post --config examples/illustrative_example/settings_
 
 ## Paper figures
 
-Both figure scripts need the optional plotting extra: `pip install -e .[paper]`
+All figure scripts need the optional plotting extra: `pip install -e .[paper]`
 
 ```bash
 # Two-panel bar chart S1-S4 (170 mm): (a) gross profit vs. static price charging
@@ -175,6 +175,37 @@ python -m flex_dep_opt run-sim  --config src/flex_dep_opt/config/settings_quicks
 python -m flex_dep_opt run-post --config src/flex_dep_opt/config/settings_quickstart.toml --run-dir results/illustrative_example/detail_4day
 python examples/illustrative_example/plot_detail.py
 ```
+
+### Sensitivity figure
+
+Four-panel one-parameter-at-a-time sensitivity of the S3 gross-profit advantage
+(charging efficiency, battery-cycling cost, DA/ID forecast-error level). The
+runner regenerates the configs, runs the ~45-run batch (**several hours** with
+HiGHS), aggregates the KPI manifest and renders the figure:
+
+```bash
+bash examples/illustrative_example/sensitivity/run_sensitivity.sh   # Linux/macOS/Git Bash
+examples\illustrative_example\sensitivity\run_sensitivity.bat       # Windows cmd
+```
+
+Output: `results/illustrative_example/sensitivity/figures/sensitivity.{pdf,svg,png}`.
+See `sensitivity/README.md` for the swept grids, the `k → sigma` calibration and
+the standalone steps.
+
+### Disaggregation figure
+
+Three-panel individual-vehicle feasibility check on the 4-day detail window
+(aggregate-vs-summed tracking, per-vehicle power composition, per-vehicle SoC).
+The runner regenerates the detail run if missing, solves the per-vehicle tracking
+LP (**seconds** with HiGHS), computes the band diagnostics and renders the figure:
+
+```bash
+bash examples/illustrative_example/disaggregation/run_disaggregation.sh   # Linux/macOS/Git Bash
+examples\illustrative_example\disaggregation\run_disaggregation.bat       # Windows cmd
+```
+
+Output: `results/illustrative_example/disaggregation/figures/disaggregation_4day.{pdf,svg,png}`.
+See `disaggregation/README.md` for what is checked and the expected result.
 
 ## Expected results
 
