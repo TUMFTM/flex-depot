@@ -56,6 +56,7 @@ ARRIVAL_TIME = "arrival_time"
 DEPARTURE_TIME = "departure_time"
 ARRIVAL_ENERGY_KWH = "arrival_energy_kwh"
 MIN_DEPARTURE_ENERGY_KWH = "min_departure_energy_kwh"
+DEPARTURE_TARGET_ENERGY_KWH = "departure_target_energy_kwh"
 MIN_ENERGY_KWH = "min_energy_kwh"
 MAX_ENERGY_KWH = "max_energy_kwh"
 CAPACITY_KWH = "capacity_kwh"
@@ -68,6 +69,7 @@ SESSION_COLUMNS = [
     DEPARTURE_TIME,
     ARRIVAL_ENERGY_KWH,
     MIN_DEPARTURE_ENERGY_KWH,
+    DEPARTURE_TARGET_ENERGY_KWH,
     MIN_ENERGY_KWH,
     MAX_ENERGY_KWH,
     CAPACITY_KWH,
@@ -93,6 +95,7 @@ class VehicleSession:
     departure_time: pd.Timestamp
     arrival_energy_kwh: float
     min_departure_energy_kwh: float
+    departure_target_energy_kwh: float
     min_energy_kwh: float
     max_energy_kwh: float
     capacity_kwh: float
@@ -130,6 +133,38 @@ def _axis_shift_delta(raw_sessions: pd.DataFrame, cfg: vb.PaperConfig) -> pd.Tim
 
 
 # --------------------------------------------------------------------------- #
+# Reachable departure target (mirrors the generator's robust envelope)
+# --------------------------------------------------------------------------- #
+
+
+def _reachable_departure_energy(raw_sessions: pd.DataFrame, cfg: vb.PaperConfig) -> pd.Series:
+    """Energy each session is guaranteed to reach by departure, capped as in the band.
+
+    The band generator never requires more charge than a session can physically
+    take up within its connection window: ``required_charge = min(target -
+    arrival, min(capacity - arrival, P_charge * eta_c * dt * n_steps))``. Pinning
+    the disaggregation's departure target to the raw ``min_departure_energy``
+    would over-constrain short stops that cannot reach a full battery, so the
+    reachable target is reproduced here with identical arithmetic.
+    """
+    timestep_hours = cfg.resolution_minutes / 60.0
+    frequency = f"{cfg.resolution_minutes}min"
+    arrival = pd.to_datetime(raw_sessions[vb.ARRIVAL_TIME], utc=True).dt.ceil(frequency)
+    departure = pd.to_datetime(raw_sessions[vb.DEPARTURE_TIME], utc=True).dt.floor(frequency)
+    n_steps = ((departure - arrival) / pd.Timedelta(frequency)).clip(lower=0)
+
+    arrival_energy = raw_sessions[vb.ARRIVAL_ENERGY_KWH]
+    charge_step_kwh = cfg.max_charge_power_kw * cfg.charging_efficiency * timestep_hours
+    charge_headroom = raw_sessions[vb.MAX_ENERGY_KWH] - arrival_energy
+    max_reachable = pd.concat([charge_headroom, charge_step_kwh * n_steps], axis=1).min(axis=1)
+    required_charge = pd.concat(
+        [raw_sessions[vb.MIN_DEPARTURE_ENERGY_KWH] - arrival_energy, max_reachable], axis=1
+    ).min(axis=1)
+    required_charge = required_charge.clip(lower=0.0)
+    return arrival_energy + required_charge
+
+
+# --------------------------------------------------------------------------- #
 # Session loading
 # --------------------------------------------------------------------------- #
 
@@ -153,6 +188,7 @@ def load_fleet3_sessions(case: str = "bidi") -> pd.DataFrame:
     shift = _axis_shift_delta(raw, cfg)
     arrival = pd.to_datetime(raw[vb.ARRIVAL_TIME], utc=True) + shift
     departure = pd.to_datetime(raw[vb.DEPARTURE_TIME], utc=True) + shift
+    departure_target = _reachable_departure_energy(raw, cfg)
 
     sessions = pd.DataFrame(
         {
@@ -161,6 +197,7 @@ def load_fleet3_sessions(case: str = "bidi") -> pd.DataFrame:
             DEPARTURE_TIME: departure.to_numpy(),
             ARRIVAL_ENERGY_KWH: raw[vb.ARRIVAL_ENERGY_KWH].to_numpy(),
             MIN_DEPARTURE_ENERGY_KWH: raw[vb.MIN_DEPARTURE_ENERGY_KWH].to_numpy(),
+            DEPARTURE_TARGET_ENERGY_KWH: departure_target.to_numpy(),
             MIN_ENERGY_KWH: raw[vb.MIN_ENERGY_KWH].to_numpy(),
             MAX_ENERGY_KWH: raw[vb.MAX_ENERGY_KWH].to_numpy(),
             CAPACITY_KWH: raw[vb.MAX_ENERGY_KWH].to_numpy(),
@@ -181,6 +218,7 @@ def to_records(sessions: pd.DataFrame) -> list[VehicleSession]:
             departure_time=row.departure_time,
             arrival_energy_kwh=float(row.arrival_energy_kwh),
             min_departure_energy_kwh=float(row.min_departure_energy_kwh),
+            departure_target_energy_kwh=float(row.departure_target_energy_kwh),
             min_energy_kwh=float(row.min_energy_kwh),
             max_energy_kwh=float(row.max_energy_kwh),
             capacity_kwh=float(row.capacity_kwh),
