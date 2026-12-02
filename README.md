@@ -48,7 +48,7 @@ Brödel, M., Würth, A.S., Park, W.-H., Rosner, P., Lienkamp, M.: "FLEX-DEPOT: A
 Submitted to Energy Informatics (2026)
 
 Park, W.-H., Brödel, M., Rosner, P., Kim, Y.-S.: "Scalable EV Flexibility Aggregation with Guaranteed Disaggregation via Fast Projection onto Reachable Sets: Application to Real Truck Fleet Data" <br>
-Manuscript in revision at eTransportation, Elsevier (2026)
+Manuscript in revision at eTransportation, Elsevier (2026), preprint available at SSRN: https://ssrn.com/abstract=7684865 or http://dx.doi.org/10.2139/ssrn.7684865
 
 ## Citation
 If you use FLEX-DEPOT in academic work, please cite **both**:
