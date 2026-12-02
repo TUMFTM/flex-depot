@@ -90,6 +90,36 @@ market (which would reduce reBAP exposure), deadband utilization and
 permitted over-fulfilment (up to 120 %) for SoC steering during delivery,
 and pooling across several depots.
 
+## Feasibility diagnostics
+
+The rolling-horizon fallback can depart from the scheduled, market-balanced plan
+in three distinct ways. These are reported as separate diagnostics so that
+genuine admissibility (staying inside the original flexibility region) is not
+conflated with mere mathematical solvability of the rolling-horizon problem. All
+three are zero under energy-conserving operation.
+
+- **Imbalance procurement** — when FCR activation makes the market-balanced PASS1
+  infeasible, PASS2 settles the shortfall at the reBAP. Reported as `imb_steps`
+  (steps) and `imb_volume_kwh` (cumulative volume), alongside the existing
+  `imb_cost_eur` and `pass2_steps`.
+- **Energy-band slack** — if even PASS2 cannot keep the virtual-battery state
+  inside `[E_lower, E_upper]`, a heavily penalized slack relaxes the band as a
+  last resort. Reported as `eslack_steps` and `eslack_kwh` (cumulative
+  relaxation).
+- **State clipping** — if the carried energy state still lands outside the band
+  at the start of a step, it is clamped onto the band edge. That correction
+  carries no physical flow, so the clipped energy is booked as imbalance at the
+  reBAP (`clip_settlement_eur`, already folded into gross profit) to leave no
+  energy unaccounted. Reported as `clip_steps`, `clip_kwh_lb` / `clip_kwh_ub`
+  (split by band edge) and `clip_kwh_max`.
+
+The per-step series (`clip_lb_kwh`, `clip_ub_kwh`, `e_slack_up_kwh`,
+`e_slack_dn_kwh`, `imb_volume_kwh`) are written to `dispatch.csv`; the aggregates
+land in `kpis.csv` and the comparison table. On the bundled quick-start window
+the fallback uses imbalance only — the state is never clipped and the band is
+never relaxed — so clipping and slack stay at zero (guarded by the regression
+test).
+
 ## How to run
 
 From the repository root (activated environment):
@@ -119,7 +149,9 @@ results/illustrative_example/
 `comparison.csv` and prints a markdown table with, per scenario: markets,
 foresight, total energy cost, reference cost S0, cost advantage vs. S0 (EUR
 and %), DA/ID cashflows, FCR capacity revenue, trading fees, imbalance cost,
-PASS2 statistics, forecast MAEs (S4), solver and runtime.
+PASS2 statistics, the feasibility diagnostics (imbalance volume, energy-band
+slack and clipping counts/energy; see "Feasibility diagnostics" above),
+forecast MAEs (S4), solver and runtime.
 
 A single scenario can be run standalone, e.g.:
 
