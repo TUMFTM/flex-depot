@@ -141,9 +141,7 @@ def main() -> int:
     ax_pw.axhline(0.0, color="black", lw=0.5)
     if reference_peak is not None:
         for sign in (1.0, -1.0):
-            ax_pw.axhline(
-                sign * reference_peak, color=REFERENCE_PEAK_COLOR, lw=0.8, linestyle=(0, (5, 4))
-            )
+            ax_pw.axhline(sign * reference_peak, color=REFERENCE_PEAK_COLOR, lw=0.8, linestyle=(0, (5, 4)))
     ax_pw.set_ylabel("Power (kW)")
 
     # (d) energy band + energy state
