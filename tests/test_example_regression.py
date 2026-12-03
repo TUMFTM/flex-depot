@@ -2,9 +2,10 @@
 End-to-end regression test: the full MPC + postprocessing run of the quick-start example
 (2026-02-06 to 2026-02-10, HiGHS) must reproduce the stored KPIs.
 
-The nonzero pass-2 steps and imbalance cost are expected: FCR activation in the current
-quarter-hour can no longer be netted on the intraday market and settles via reBAP (see the
-modelling note in examples/illustrative_example/README.md).
+The single pass-2 step is the last simulation step: there the terminal energy target is a hard
+equality, so that quarter-hour's FCR activation cannot be absorbed by the energy state and
+settles via reBAP. With the hard FCR power headroom in place, all other steps keep the reserve
+deliverable without resorting to reBAP.
 
 The fallback here stays energy-conserving: the carried state is never clamped (clip_* = 0)
 and the energy band is never relaxed (eslack_* = 0); only reBAP imbalance is used. These
@@ -26,32 +27,32 @@ EXAMPLE_TOML = REPO_ROOT / "src/flex_dep_opt/config/settings_quickstart.toml"
 # Golden KPI values — update this dict after any intentional model change.
 _GOLDEN = {
     # Core economics
-    "gross_profit_eur": -109.583,
-    "cycling_cost_eur": 255.440,
-    "cycling_cost_scheduled_eur": 241.486,
-    "cycling_cost_hidden_fcr_eur": 13.954,
-    "trading_profit_eur": -96.611,
-    "fees_eur": -0.864,
-    "fcr_revenue_eur": 210.020,
-    "imb_cost_eur": -12.844,
-    "fcr_activation_cf_eur": 46.156,
+    "gross_profit_eur": -121.263,
+    "cycling_cost_eur": 248.813,
+    "cycling_cost_scheduled_eur": 235.707,
+    "cycling_cost_hidden_fcr_eur": 13.106,
+    "trading_profit_eur": -111.257,
+    "fees_eur": -0.840,
+    "fcr_revenue_eur": 193.350,
+    "imb_cost_eur": -5.494,
+    "fcr_activation_cf_eur": 51.791,
     # Savings vs. uncontrolled charging (S0 reference metered grid-side; charging
     # losses already baked into the flexband column, no extra eta division)
-    "total_potential_gross_profit_delta_eur": 299.810,
+    "total_potential_gross_profit_delta_eur": 288.129,
     # Energy balance
-    "net_kwh": -2717.718,
-    "sell_kwh": 4333.238,
-    "buy_kwh": 7050.957,
+    "net_kwh": -2818.862,
+    "sell_kwh": 4125.042,
+    "buy_kwh": 6943.904,
     # Grid usage fees (MiSpeL-A11 monthly netting on billable import; energy charge
     # reshapes dispatch, so it is guarded alongside the core economics)
-    "grid_fee_energy_eur": 96.932,
+    "grid_fee_energy_eur": 96.557,
     # Integer counts — exact
-    "trade_steps": 166,
-    "fcr_slots_committed": 11,
-    "pass2_steps": 13,
+    "trade_steps": 156,
+    "fcr_slots_committed": 10,
+    "pass2_steps": 1,
     # Feasibility diagnostics — imbalance is used, clipping and band slack are not
-    "imb_steps": 13,
-    "imb_volume_kwh": 110.367,
+    "imb_steps": 1,
+    "imb_volume_kwh": 39.244,
     "clip_steps": 0,
     "eslack_steps": 0,
     "clip_settlement_eur": 0.0,
