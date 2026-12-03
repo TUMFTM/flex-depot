@@ -209,20 +209,21 @@ See `disaggregation/README.md` for what is checked and the expected result.
 
 ## Expected results
 
-Produced with HiGHS on 2026-10-07 (runtimes on a standard desktop machine: 13th Gen Intel(R) Core(TM) i7 1.90 GHz, 32 GB RAM);
-regenerate with `aggregate_results.py`, which prints this table ready to paste.
-Small deviations across HiGHS versions/platforms are possible (near-degenerate
-optima); the qualitative ordering S1 < S2 < S4 < S3 should be robust. The last
-two columns carry each scenario's cost advantage for the unidirectional
-companion run (`*_uni`); the bidirectional − unidirectional gap is the value of
-bidirectionality.
+Produced with HiGHS on 2026-12-02 (runtimes on a standard desktop machine: 13th Gen Intel(R) Core(TM) i7 1.90 GHz, 32 GB RAM);
+regenerate with `aggregate_results.py`. The two tables below are a curated split
+of its output: the economic comparison first, then the feasibility diagnostics it
+also emits as additional columns. Small deviations across HiGHS versions/platforms
+are possible (near-degenerate optima); the qualitative ordering S1 < S2 < S4 < S3
+should be robust. The last two economic columns carry each scenario's cost
+advantage for the unidirectional companion run (`*_uni`); the bidirectional −
+unidirectional gap is the value of bidirectionality.
 
-| scenario | markets   | price_foresight | total_energy_cost_eur | cycling_cost_eur | ref_cost_s0_eur | ref_gross_profit_eur | cost_advantage_eur | cost_advantage_pct | da_cashflow_eur | id_cashflow_eur | fcr_revenue_eur | fcr_activation_cf_eur | fees_eur | imb_cost_eur | pass2_steps | pass2_fraction_pct | da_forecast_mae_eur_per_kwh | id_forecast_mae_eur_per_kwh | solver | runtime_s | cost_advantage_uni_eur | cost_advantage_uni_pct |
-|----------|-----------|-----------------|-----------------------|------------------|-----------------|----------------------|--------------------|--------------------|-----------------|-----------------|-----------------|-----------------------|----------|--------------|-------------|--------------------|-----------------------------|-----------------------------|--------|-----------|------------------------|------------------------|
-| S1       | DA        | perfect         | 3128.02               | 1274.19          | 3168.82         | -3723.78             | 595.76             | 16.00              | -1850.64        | 0.00            | 0.00            | 0.00                  | -3.19    | 0.00         | 0           | 0.00               |                             |                             | highs  | 666.00    | 152.67                 | 4.10                   |
-| S2       | DA+ID     | perfect         | 2711.79               | 1675.56          | 3168.82         | -3723.78             | 1012.00            | 27.18              | -270.90         | -759.06         | 0.00            | 0.00                  | -6.27    | 0.00         | 0           | 0.00               |                             |                             | highs  | 955.00    | 315.27                 | 8.47                   |
-| S3       | DA+ID+FCR | perfect         | 1237.11               | 1841.42          | 3168.82         | -3723.78             | 2486.68            | 66.78              | -436.24         | -898.99         | 1958.88         | -28.00                | -6.33    | 14.97        | 75          | 2.79               |                             |                             | highs  | 2213.00   | 315.27                 | 8.47                   |
-| S4       | DA+ID+FCR | forecast        | 1551.88               | 2167.26          | 3168.82         | -3723.78             | 2171.90            | 58.33              | -150.14         | -1174.67        | 1958.88         | -28.00                | -7.43    | 16.73        | 60          | 2.23               | 0.0100                      | 0.0047                      | highs  | 2369.00   | 264.59                 | 7.11                   |
+| scenario | markets   | price_foresight | total_energy_cost_eur | cycling_cost_eur | ref_cost_s0_eur | ref_gross_profit_eur | cost_advantage_eur | cost_advantage_pct | da_cashflow_eur | id_cashflow_eur | fcr_revenue_eur | fcr_activation_cf_eur | fees_eur | imb_cost_eur | da_forecast_mae_eur_per_kwh | id_forecast_mae_eur_per_kwh | solver | runtime_s | cost_advantage_uni_eur | cost_advantage_uni_pct |
+|----------|-----------|-----------------|-----------------------|------------------|-----------------|----------------------|--------------------|--------------------|-----------------|-----------------|-----------------|-----------------------|----------|--------------|-----------------------------|-----------------------------|--------|-----------|------------------------|------------------------|
+| S1       | DA        | perfect         | 3128.02               | 1274.19          | 3168.82         | -3723.78             | 595.76             | 16.00              | -1850.64        | 0.00            | 0.00            | 0.00                  | -3.19    | 0.00         |                             |                             | highs  | 790.00    | 152.67                 | 4.10                   |
+| S2       | DA+ID     | perfect         | 2711.79               | 1675.56          | 3168.82         | -3723.78             | 1012.00            | 27.18              | -270.90         | -759.06         | 0.00            | 0.00                  | -6.27    | 0.00         |                             |                             | highs  | 1244.00   | 315.27                 | 8.47                   |
+| S3       | DA+ID+FCR | perfect         | 1237.11               | 1841.42          | 3168.82         | -3723.78             | 2486.68            | 66.78              | -436.24         | -898.99         | 1958.88         | -28.00                | -6.33    | 14.97        |                             |                             | highs  | 2257.00   | 315.27                 | 8.47                   |
+| S4       | DA+ID+FCR | forecast        | 1551.88               | 2167.26          | 3168.82         | -3723.78             | 2171.90            | 58.33              | -150.14         | -1174.67        | 1958.88         | -28.00                | -7.43    | 16.73        | 0.0100                      | 0.0047                      | highs  | 2291.00   | 264.59                 | 7.11                   |
 
 Reading aid: `total_energy_cost_eur` is the depot's net operating cost after
 market earnings and the battery-cycling (aging) cost; it stays well below the
@@ -238,11 +239,30 @@ normalized to |`ref_gross_profit_eur`|, the same cycling-inclusive base as the
 comparison figure's panel-(a) bar heights and panel-(b) S0 line. The imperfect-foresight scenario S4 lands below S3 (the same setup
 with perfect foresight): the AR(1) forecast error triggers modestly more
 trading throughput and thus higher aging cost — the price of imperfect
-foresight. The S3/S4 PASS2 steps arise from FCR activation periods: droop
-energy creates a net reBAP imbalance that can make the market-balanced PASS1
-constraint infeasible, triggering the PASS2 fallback. The negative
-`fcr_activation_cf_eur` in S3/S4 reflects that the actual frequency profile
-of February 2026 resulted in a net reBAP cost from FCR activation (symmetric
-product, but skewed frequency distribution); the optimizer accounts for this
-cost in PASS1 via `obj_fcr_activation_cashflow`. The unidirectional advantage
-for S3 equals S2's (FCR adds essentially no value without discharge capability).
+foresight. The negative `fcr_activation_cf_eur` in S3/S4 reflects that the actual
+frequency profile of February 2026 resulted in a net reBAP cost from FCR
+activation (symmetric product, but skewed frequency distribution); the optimizer
+accounts for this cost in PASS1 via `obj_fcr_activation_cashflow`. The
+unidirectional advantage for S3 equals S2's (FCR adds essentially no value
+without discharge capability).
+
+### Feasibility diagnostics
+
+The three fallback mechanisms (see "Feasibility diagnostics" above) reported
+separately per scenario:
+
+| scenario | pass2_steps | pass2_fraction_pct | imb_steps | imb_volume_kwh | eslack_steps | eslack_kwh | clip_steps | clip_kwh_max | clip_settlement_eur |
+|----------|-------------|--------------------|-----------|----------------|--------------|------------|------------|--------------|---------------------|
+| S1       | 0           | 0.00               | 0         | 0.00           | 0            | 0.00       | 0          | 0.00         | 0.00                |
+| S2       | 0           | 0.00               | 0         | 0.00           | 0            | 0.00       | 0          | 0.00         | 0.00                |
+| S3       | 75          | 2.79               | 75        | 521.63         | 0            | 0.00       | 0          | 0.00         | 0.00                |
+| S4       | 60          | 2.23               | 60        | 339.54         | 0            | 0.00       | 0          | 0.00         | 0.00                |
+
+The S3/S4 fallback steps arise from FCR activation: droop energy creates a net
+reBAP imbalance that can make the market-balanced PASS1 constraint infeasible,
+triggering the PASS2 imbalance fallback (`pass2_steps`, equal to `imb_steps`
+here). Over the full month this is the *only* correction used: the energy band is
+never relaxed (`eslack_steps = 0`) and the carried virtual-battery state is never
+clipped (`clip_steps = 0`, `clip_settlement_eur = 0`). The schedule therefore
+stays admissible within the original flexibility region, not merely solvable, and
+no energy is left unaccounted. S1/S2 (no FCR) never trigger the fallback at all.
