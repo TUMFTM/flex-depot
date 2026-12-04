@@ -61,7 +61,7 @@ def main() -> int:
     # price-basis comparison. _panel_advantage skips the overlay when the column
     # is absent.
     df = df.drop(columns=["cost_advantage_uni_eur", "cost_advantage_uni_pct"], errors="ignore")
-    fig = build_figure(df, baseline_label="wholesale day-ahead", baseline_tag="S0*")
+    fig = build_figure(df, baseline_label="wholesale DA", baseline_tag="S0*")
 
     fig_dir = csv_path.parent / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
