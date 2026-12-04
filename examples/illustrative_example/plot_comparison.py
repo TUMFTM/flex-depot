@@ -9,7 +9,7 @@ market setup — the TUM market colors are reserved for per-market quantities
 (panel (b) and the detail figure); S4 is hatched to mark imperfect price
 foresight (redundant encoding for grayscale print). Panel (b): stacked
 cashflow composition per scenario (DA, ID, FCR capacity revenue, fees &
-imbalance, and battery-cycling cost) with the net-profit marker (net of fees
+imbalance, and battery-cycling cost) with the net-cashflow marker (net of fees
 and cycling, so the stack reconciles to it) and the S0 reference line, y-axis
 symmetric around zero.
 
@@ -159,7 +159,7 @@ def _panel_composition(ax, df: pd.DataFrame) -> None:
         "FCR": df["fcr_revenue_eur"] + df.get("fcr_activation_cf_eur", pd.Series(0.0, index=df.index)),
         "Fees & imbalance": df["fees_eur"] + df["imb_cost_eur"],
         # Battery-cycling cost (always a cost → negative component). Including it
-        # makes the stack reconcile exactly to the net-profit marker, which is
+        # makes the stack reconcile exactly to the net-cashflow marker, which is
         # net of this term (see gross_profit_eur KPI).
         "Cycling cost": -df["cycling_cost_eur"],
     }
@@ -167,7 +167,7 @@ def _panel_composition(ax, df: pd.DataFrame) -> None:
     # visually distinct in grayscale print.
     comp_colors = {**MARKET_COLORS, "Cycling cost": MARKET_COLORS["Fees & imbalance"]}
     comp_hatches = {"Cycling cost": "///"}
-    net = -df["total_energy_cost_eur"]  # net profit, net of fees and cycling cost
+    net = -df["total_energy_cost_eur"]  # net cashflow, net of fees and cycling cost
     # S0 gross profit incl. reference battery-cycling wear, so the baseline is
     # cycling-consistent with the net-cashflow markers (both net of degradation).
     ref = float(df["ref_gross_profit_eur"].iloc[0])
@@ -191,7 +191,7 @@ def _panel_composition(ax, df: pd.DataFrame) -> None:
         pos_base = [pb + max(v, 0.0) for v, pb in zip(values, pos_base)]
         neg_base = [nb + min(v, 0.0) for v, nb in zip(values, neg_base)]
 
-    ax.scatter(x, net, marker="D", s=18, color="black", zorder=5, label="Net profit")
+    ax.scatter(x, net, marker="D", s=18, color="black", zorder=5, label="Net cashflow")
     ax.axhline(ref, color="black", lw=1.4, ls="--", label="S0 (static price)")
     ax.axhline(0.0, color="black", lw=0.5)
 
@@ -211,7 +211,7 @@ def _panel_composition(ax, df: pd.DataFrame) -> None:
     handles, labels = ax.get_legend_handles_labels()
     by_label = dict(zip(labels, handles))
     order = [
-        "Net profit",
+        "Net cashflow",
         "S0 (static price)",
         "Fees & imbalance",
         "Cycling cost",
