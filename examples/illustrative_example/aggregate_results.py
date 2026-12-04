@@ -81,7 +81,7 @@ def _scenario_row(scenario: str, run_dir: Path, runtime_s: float) -> dict:
         "total_energy_cost_eur": -float(kpis["gross_profit_eur"]),
         # Battery-cycling (degradation-proxy) cost, already subtracted inside
         # gross_profit_eur; carried through so the composition panel can show it
-        # as its own stack component and reconcile to the net-profit marker.
+        # as its own stack component and reconcile to the net-cashflow marker.
         "cycling_cost_eur": float(kpis["cycling_cost_eur"]),
         # Energy cost only, kept for the S0-consistency check across scenarios.
         "ref_cost_s0_eur": ref_cost,
