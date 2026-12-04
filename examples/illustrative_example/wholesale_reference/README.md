@@ -1,7 +1,7 @@
 # Wholesale-reference (S0\*) supplementary analysis
 
 This supplementary analysis addresses the comparability of the static-tariff
-reference **S0** with optimized market-based operation (Reviewer 2, Comment 9).
+reference **S0** with optimized market-based operation.
 
 The main-text reference S0 values the fleet's uncontrolled charging at a **flat
 retail procurement tariff** (0.1142 €/kWh). A flat retail tariff bundles a

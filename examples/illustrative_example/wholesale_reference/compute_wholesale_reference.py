@@ -1,10 +1,10 @@
 """
 Wholesale-reference (S0*) supplementary analysis for the illustrative example.
 
-Reviewer 2 (Comment 9) questioned the comparability of the static-tariff
-reference S0 with optimized market-based operation: a flat retail procurement
-tariff bundles a supplier margin, so the headline reductions in Figure 2 mix the
-retail-vs-wholesale spread with the actual flexibility/multi-market value.
+The static-tariff reference S0 and optimized market-based operation are not
+priced on the same basis: a flat retail procurement tariff bundles a supplier
+margin, so the headline reductions in Figure 2 mix the retail-vs-wholesale spread
+with the actual flexibility/multi-market value.
 
 This script re-expresses the SAME uncontrolled-charging reference against
 wholesale day-ahead prices instead of the static tariff, and writes a
