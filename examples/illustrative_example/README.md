@@ -209,7 +209,7 @@ See `disaggregation/README.md` for what is checked and the expected result.
 
 ## Expected results
 
-Produced with HiGHS on 2026-12-02 (runtimes on a standard desktop machine: 13th Gen Intel(R) Core(TM) i7 1.90 GHz, 32 GB RAM);
+Produced with HiGHS on 2026-12-04 (runtimes on a standard desktop machine: 13th Gen Intel(R) Core(TM) i7 1.90 GHz, 32 GB RAM);
 regenerate with `aggregate_results.py`. The two tables below are a curated split
 of its output: the economic comparison first, then the feasibility diagnostics it
 also emits as additional columns. Small deviations across HiGHS versions/platforms
@@ -220,10 +220,10 @@ unidirectional gap is the value of bidirectionality.
 
 | scenario | markets   | price_foresight | total_energy_cost_eur | cycling_cost_eur | ref_cost_s0_eur | ref_gross_profit_eur | cost_advantage_eur | cost_advantage_pct | da_cashflow_eur | id_cashflow_eur | fcr_revenue_eur | fcr_activation_cf_eur | fees_eur | imb_cost_eur | da_forecast_mae_eur_per_kwh | id_forecast_mae_eur_per_kwh | solver | runtime_s | cost_advantage_uni_eur | cost_advantage_uni_pct |
 |----------|-----------|-----------------|-----------------------|------------------|-----------------|----------------------|--------------------|--------------------|-----------------|-----------------|-----------------|-----------------------|----------|--------------|-----------------------------|-----------------------------|--------|-----------|------------------------|------------------------|
-| S1       | DA        | perfect         | 3128.02               | 1274.19          | 3168.82         | -3723.78             | 595.76             | 16.00              | -1850.64        | 0.00            | 0.00            | 0.00                  | -3.19    | 0.00         |                             |                             | highs  | 790.00    | 152.67                 | 4.10                   |
-| S2       | DA+ID     | perfect         | 2711.79               | 1675.56          | 3168.82         | -3723.78             | 1012.00            | 27.18              | -270.90         | -759.06         | 0.00            | 0.00                  | -6.27    | 0.00         |                             |                             | highs  | 1244.00   | 315.27                 | 8.47                   |
-| S3       | DA+ID+FCR | perfect         | 1237.11               | 1841.42          | 3168.82         | -3723.78             | 2486.68            | 66.78              | -436.24         | -898.99         | 1958.88         | -28.00                | -6.33    | 14.97        |                             |                             | highs  | 2257.00   | 315.27                 | 8.47                   |
-| S4       | DA+ID+FCR | forecast        | 1551.88               | 2167.26          | 3168.82         | -3723.78             | 2171.90            | 58.33              | -150.14         | -1174.67        | 1958.88         | -28.00                | -7.43    | 16.73        | 0.0100                      | 0.0047                      | highs  | 2291.00   | 264.59                 | 7.11                   |
+| S1       | DA        | perfect         | 3128.02               | 1274.19          | 3168.82         | -3723.78             | 595.76             | 16.00              | -1850.64        | 0.00            | 0.00            | 0.00                  | -3.19    | 0.00         |                             |                             | highs  | 690.00    | 152.67                 | 4.10                   |
+| S2       | DA+ID     | perfect         | 2711.79               | 1675.56          | 3168.82         | -3723.78             | 1012.00            | 27.18              | -270.90         | -759.06         | 0.00            | 0.00                  | -6.27    | 0.00         |                             |                             | highs  | 1065.00   | 315.27                 | 8.47                   |
+| S3       | DA+ID+FCR | perfect         | 1312.53               | 1826.44          | 3168.82         | -3723.78             | 2411.26            | 64.75              | -465.02         | -880.88         | 1899.31         | -33.10                | -6.24    | -0.16        |                             |                             | highs  | 2018.00   | 315.27                 | 8.47                   |
+| S4       | DA+ID+FCR | forecast        | 1584.91               | 2085.46          | 3168.82         | -3723.78             | 2138.88            | 57.44              | -118.21         | -1240.18        | 1899.31         | -33.10                | -7.11    | -0.16        | 0.0100                      | 0.0047                      | highs  | 2097.00   | 264.59                 | 7.11                   |
 
 Reading aid: `total_energy_cost_eur` is the depot's net operating cost after
 market earnings and the battery-cycling (aging) cost; it stays well below the
@@ -255,8 +255,8 @@ separately per scenario:
 |----------|-------------|--------------------|-----------|----------------|--------------|------------|------------|--------------|---------------------|
 | S1       | 0           | 0.00               | 0         | 0.00           | 0            | 0.00       | 0          | 0.00         | 0.00                |
 | S2       | 0           | 0.00               | 0         | 0.00           | 0            | 0.00       | 0          | 0.00         | 0.00                |
-| S3       | 75          | 2.79               | 75        | 521.63         | 0            | 0.00       | 0          | 0.00         | 0.00                |
-| S4       | 60          | 2.23               | 60        | 339.54         | 0            | 0.00       | 0          | 0.00         | 0.00                |
+| S3       | 1           | 0.04               | 1         | 21.83          | 0            | 0.00       | 0          | 0.00         | 0.00                |
+| S4       | 1           | 0.04               | 1         | 21.83          | 0            | 0.00       | 0          | 0.00         | 0.00                |
 
 The S3/S4 fallback steps arise from FCR activation: droop energy creates a net
 reBAP imbalance that can make the market-balanced PASS1 constraint infeasible,
