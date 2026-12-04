@@ -10,6 +10,17 @@ Each released version is archived on Zenodo (concept DOI
 
 ## [Unreleased]
 
+### Changed
+
+- FCR: hard power headroom. In every FCR-covered step the spot position plus or
+  minus the full reserve capacity must stay within the power band and the
+  grid-connection limit.
+- FCR: in FCR-covered steps the physical flow direction (charge/discharge and
+  billable grid import) has its own binary, so activation may reverse the
+  direction of the spot position.
+- FCR: the absolute-activation statistic (`FREQ_DROOP_ABS_MEAN`) is masked
+  beyond the frequency horizon, like the signed activation.
+
 ## [2.2.0] - 2026-11-06
 
 ### Added
