@@ -51,6 +51,16 @@ def main() -> int:
         return 1
 
     df = pd.read_csv(csv_path)
+    # Drop the unidirectional overlay in the appendix figure: against the
+    # wholesale reference the unidirectional markers can fall below zero because
+    # S0* values an idealized uniform-charging profile that is not itself
+    # disaggregation-feasible (it violates the tightened aggregated bands the
+    # optimized fleet must respect). This appendix isolates the retail-vs-wholesale
+    # spread, for which the bidirectional bars are the relevant quantity; omitting
+    # the unidirectional overlay avoids conflating that baseline artifact with the
+    # price-basis comparison. _panel_advantage skips the overlay when the column
+    # is absent.
+    df = df.drop(columns=["cost_advantage_uni_eur", "cost_advantage_uni_pct"], errors="ignore")
     fig = build_figure(df, baseline_label="wholesale day-ahead", baseline_tag="S0*")
 
     fig_dir = csv_path.parent / "figures"
