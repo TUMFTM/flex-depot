@@ -55,8 +55,8 @@ FORECAST_HATCH = "///"
 HATCH_COLOR = "#F0F0F0"  # near-white hatch, visible on the dark setup gray
 
 
-def _panel_advantage(ax, df: pd.DataFrame) -> None:
-    """(a) Cost advantage vs. S0 in EUR, percent annotated on the bars."""
+def _panel_advantage(ax, df: pd.DataFrame, baseline_label: str = "static price") -> None:
+    """(a) Cost advantage vs. the reference in EUR, percent annotated on the bars."""
     advantage = df["cost_advantage_eur"]
 
     x = range(len(df))
@@ -115,7 +115,7 @@ def _panel_advantage(ax, df: pd.DataFrame) -> None:
     ax.set_xticklabels(
         [f"{sc}\n{mk}" for sc, mk in zip(df["scenario"], df["markets"])], fontsize=SMALL_FONT_PT
     )
-    ax.set_ylabel("Cost reduction vs. static price charging\nfor one-month period (€)")
+    ax.set_ylabel(f"Cost reduction vs. {baseline_label} charging\nfor one-month period (€)")
     ax.margins(y=0.24)  # headroom so the tallest bar annotation clears the legend
     ax.grid(**GRID_KW)
     ax.set_axisbelow(True)
@@ -151,8 +151,11 @@ def _panel_advantage(ax, df: pd.DataFrame) -> None:
     )
 
 
-def _panel_composition(ax, df: pd.DataFrame) -> None:
-    """(b) Stacked cashflow composition per scenario + net cashflow + S0 line."""
+def _panel_composition(
+    ax, df: pd.DataFrame, baseline_label: str = "static price", baseline_tag: str = "S0"
+) -> None:
+    """(b) Stacked cashflow composition per scenario + net cashflow + reference line."""
+    s0_line_label = f"{baseline_tag} ({baseline_label})"
     components = {
         "DA": df["da_cashflow_eur"],
         "ID": df["id_cashflow_eur"],
@@ -192,7 +195,7 @@ def _panel_composition(ax, df: pd.DataFrame) -> None:
         neg_base = [nb + min(v, 0.0) for v, nb in zip(values, neg_base)]
 
     ax.scatter(x, net, marker="D", s=18, color="black", zorder=5, label="Net cashflow")
-    ax.axhline(ref, color="black", lw=1.4, ls="--", label="S0 (static price)")
+    ax.axhline(ref, color="black", lw=1.4, ls="--", label=s0_line_label)
     ax.axhline(0.0, color="black", lw=0.5)
 
     ax.set_xticks(list(x))
@@ -212,7 +215,7 @@ def _panel_composition(ax, df: pd.DataFrame) -> None:
     by_label = dict(zip(labels, handles))
     order = [
         "Net cashflow",
-        "S0 (static price)",
+        s0_line_label,
         "Fees & imbalance",
         "Cycling cost",
         "DA",
@@ -230,6 +233,28 @@ def _panel_composition(ax, df: pd.DataFrame) -> None:
     )
 
 
+def build_figure(df: pd.DataFrame, *, baseline_label: str = "static price", baseline_tag: str = "S0"):
+    """Build the two-panel comparison figure for an arbitrary reference baseline.
+
+    ``baseline_label``/``baseline_tag`` only relabel the reference (panel-(a)
+    axis, panel-(b) dashed line and legend); passing the defaults reproduces the
+    main-text Figure 2 exactly. The wholesale-reference appendix analysis reuses
+    this with ``baseline_label="wholesale day-ahead"``, ``baseline_tag="S0*"``.
+    """
+    apply_paper_style()
+    # Energy Informatics full-page format: 170 mm wide, designed at final size
+    # (300 dpi) so the two side-by-side panels and 7-8 pt lettering stay legible.
+    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(FULL_WIDTH_MM * MM_TO_INCH, 68 * MM_TO_INCH))
+
+    _panel_advantage(ax_a, df, baseline_label=baseline_label)
+    _panel_composition(ax_b, df, baseline_label=baseline_label, baseline_tag=baseline_tag)
+    for ax, label in ((ax_a, "(a)"), (ax_b, "(b)")):
+        ax.set_title(label, fontsize=BASE_FONT_PT, loc="left", fontweight="bold")
+
+    fig.tight_layout(w_pad=1.0)
+    return fig
+
+
 def main() -> int:
     csv_path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_CSV
     if not csv_path.exists():
@@ -237,18 +262,7 @@ def main() -> int:
         return 1
 
     df = pd.read_csv(csv_path)
-
-    apply_paper_style()
-    # Energy Informatics full-page format: 170 mm wide, designed at final size
-    # (300 dpi) so the two side-by-side panels and 7-8 pt lettering stay legible.
-    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(FULL_WIDTH_MM * MM_TO_INCH, 68 * MM_TO_INCH))
-
-    _panel_advantage(ax_a, df)
-    _panel_composition(ax_b, df)
-    for ax, label in ((ax_a, "(a)"), (ax_b, "(b)")):
-        ax.set_title(label, fontsize=BASE_FONT_PT, loc="left", fontweight="bold")
-
-    fig.tight_layout(w_pad=1.0)
+    fig = build_figure(df)
 
     fig_dir = csv_path.parent / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
