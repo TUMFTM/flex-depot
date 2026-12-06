@@ -91,3 +91,18 @@ results/illustrative_example/sensitivity/
 The individual steps can also be run standalone — see the command names in
 `run_sensitivity.sh`. `aggregate_sensitivity.py` and `plot_sensitivity.py` with no
 argument auto-discover the latest `results/batches/configs__*/` run.
+
+### Batch computed externally
+
+When the `run-batch` step (step 2 — several hours) is run on an external
+workstation and only the resulting `manifest.csv` is copied back, do **not** rerun
+`run_sensitivity.bat` (it would restart the batch). Only steps 3 and 4 remain —
+run them standalone against the copied manifest (from the repository root):
+
+```bash
+python examples/illustrative_example/sensitivity/aggregate_sensitivity.py results/illustrative_example/sensitivity/manifest.csv
+python examples/illustrative_example/sensitivity/plot_sensitivity.py       results/illustrative_example/sensitivity/sensitivity.csv
+```
+
+The first writes `sensitivity.csv` next to the manifest; the second reads it and
+writes `figures/sensitivity.{pdf,svg,png}`.
