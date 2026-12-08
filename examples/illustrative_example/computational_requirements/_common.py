@@ -15,7 +15,10 @@ hard-coded to an absolute location.
 
 from __future__ import annotations
 
+import subprocess
+import sys
 import traceback
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -371,3 +374,33 @@ def read_kpis(run_dir: str | Path) -> dict[str, Any]:
     if not path.exists():
         return {}
     return pd.read_csv(path).iloc[0].to_dict()
+
+
+def dispatch_isolated_runs(
+    script: Path,
+    n_tasks: int,
+    child_argv: list[str],
+    *,
+    parallel: int = 1,
+    force: bool = False,
+) -> None:
+    """
+    Run each sweep task in its own subprocess for full solver isolation.
+
+    HiGHS (appsi) and Gurobi must not share a process: once Gurobi is initialized
+    in a process, subsequent HiGHS solves fail. Each task therefore runs in a
+    fresh `python <script> --run-one <i> <child_argv>` subprocess that only ever
+    touches that task's solver. `child_argv` must deterministically rebuild the
+    same task list in the child (same scenarios/horizons/factors/solvers/out/
+    repeats), so index `i` selects the same task.
+    """
+    base = [sys.executable, str(script)]
+    extra = ["--force"] if force else []
+    commands = [base + ["--run-one", str(i)] + child_argv + extra for i in range(n_tasks)]
+
+    if parallel > 1:
+        with ThreadPoolExecutor(max_workers=parallel) as pool:
+            list(pool.map(lambda cmd: subprocess.run(cmd, check=False), commands))
+    else:
+        for cmd in commands:
+            subprocess.run(cmd, check=False)

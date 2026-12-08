@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import argparse
 import math
-from concurrent.futures import ProcessPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -36,6 +35,7 @@ from _common import (
     QUICKSTART_TOML,
     RESULTS_ROOT,
     apply_flexibility_scale,
+    dispatch_isolated_runs,
     execute_run,
     full_window_steps,
     load_step_diagnostics,
@@ -186,7 +186,20 @@ def main() -> int:
         default=1,
         help="Parallel processes (default 1). WARNING: >1 distorts the measured timings.",
     )
+    parser.add_argument(
+        "--run-one",
+        type=int,
+        default=None,
+        help="Internal: run only task index N in this process (used for subprocess isolation).",
+    )
     args = parser.parse_args()
+
+    # Child mode: run exactly one task in this fresh process (solver-isolated) and
+    # exit. No solver probing here, so a HiGHS child never initializes Gurobi.
+    if args.run_one is not None:
+        tasks = _build_tasks(args, args.solvers, args.out)
+        _execute_task(tasks[args.run_one], args.force)
+        return 0
 
     solvers = resolve_solvers(args.solvers)
     if not solvers:
@@ -194,16 +207,27 @@ def main() -> int:
         return 1
 
     tasks = _build_tasks(args, solvers, args.out)
+
+    # Each task runs in its own subprocess: HiGHS and Gurobi must not share a
+    # process (once Gurobi is initialized, later HiGHS solves fail).
     if args.parallel > 1:
         print(
             f"WARNING: running {args.parallel} runs in parallel -- the measured per-step times are "
             "distorted by resource contention. Use --parallel 1 for timing-accurate results."
         )
-        with ProcessPoolExecutor(max_workers=args.parallel) as pool:
-            list(pool.map(_execute_task, tasks, [args.force] * len(tasks)))
-    else:
-        for task in tasks:
-            _execute_task(task, args.force)
+    child_argv = [
+        "--factors",
+        *[str(k) for k in args.factors],
+        "--solvers",
+        *solvers,
+        "--out",
+        str(args.out),
+        "--repeats",
+        str(args.repeats),
+    ]
+    dispatch_isolated_runs(
+        Path(__file__).resolve(), len(tasks), child_argv, parallel=args.parallel, force=args.force
+    )
 
     rows = [r for r in (_analyze(task) for task in tasks) if r is not None]
     if not rows:
