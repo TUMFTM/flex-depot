@@ -157,8 +157,8 @@ def _analyze(task: dict[str, Any]) -> dict[str, Any] | None:
 def _summarize(runs: pd.DataFrame) -> pd.DataFrame:
     """Aggregate repeats: median of each numeric column per scenario/solver/horizon."""
     keys = ["scenario", "solver", "horizon_hours"]
-    numeric = runs.drop(columns=["repeat"]).select_dtypes("number").columns
-    summary = runs.groupby(keys)[list(numeric)].median().reset_index()
+    numeric = [c for c in runs.select_dtypes("number").columns if c not in {*keys, "repeat"}]
+    summary = runs.groupby(keys)[numeric].median().reset_index()
     return summary.sort_values(keys)
 
 

@@ -273,11 +273,24 @@ def write_table(df: pd.DataFrame, csv_path: Path, *, caption: str, label: str) -
 # Solver availability
 # =============================================================================
 def solver_available(solver_name: str) -> bool:
-    """True if the named solver (and any license) is reachable from Pyomo."""
-    from flex_dep_opt.opt.solve import _make_solver
+    """
+    True if the named solver can actually solve a trivial model.
+
+    A probe solve is used (not just Pyomo's `available()`) so an installed but
+    unlicensed solver — e.g. Gurobi with an expired license — is detected and
+    skipped cleanly instead of failing every run of the sweep.
+    """
+    import pyomo.environ as pyo
+
+    from flex_dep_opt.opt.solve import _apply_solver_options, _make_solver
 
     try:
-        _make_solver(solver_name)
+        opt = _make_solver(solver_name)
+        m = pyo.ConcreteModel()
+        m.x = pyo.Var(bounds=(0, 1))
+        m.obj = pyo.Objective(expr=m.x, sense=pyo.maximize)
+        _apply_solver_options(opt, solver_name.lower(), silent=True)
+        opt.solve(m)
         return True
     except Exception:
         return False

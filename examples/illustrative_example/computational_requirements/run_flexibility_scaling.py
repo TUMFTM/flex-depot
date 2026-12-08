@@ -169,8 +169,8 @@ def _analyze(task: dict[str, Any]) -> dict[str, Any] | None:
 
 def _summarize(runs: pd.DataFrame) -> pd.DataFrame:
     keys = ["factor", "solver"]
-    numeric = runs.drop(columns=["repeat"]).select_dtypes("number").columns
-    return runs.groupby(keys)[list(numeric)].median().reset_index().sort_values(keys)
+    numeric = [c for c in runs.select_dtypes("number").columns if c not in {*keys, "repeat"}]
+    return runs.groupby(keys)[numeric].median().reset_index().sort_values(keys)
 
 
 def main() -> int:
