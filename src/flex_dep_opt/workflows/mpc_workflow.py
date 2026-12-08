@@ -1,6 +1,7 @@
 import logging
 from datetime import datetime
 from pathlib import Path
+from time import perf_counter
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -15,6 +16,7 @@ from flex_dep_opt.io.flexibility import align_and_validate_flexibility_bounds
 from flex_dep_opt.io.inputs import SimulationInputs, load_inputs, simulation_window
 from flex_dep_opt.io.prices import FCR_DROOP_ABS_COL, FCR_DROOP_COL, build_fees_from_settings
 from flex_dep_opt.io.results import SimulationResult, make_run_dir, write_latest_run_pointer
+from flex_dep_opt.io.run_metadata import collect_run_metadata
 from flex_dep_opt.io.time import LOCAL_TIMEZONE
 from flex_dep_opt.market.fcr import fcr_gate_closure_timestamp
 from flex_dep_opt.market.trading import (
@@ -22,7 +24,13 @@ from flex_dep_opt.market.trading import (
     gate_closure_timestamp,
 )
 from flex_dep_opt.opt.model import flexibility_commercialization
-from flex_dep_opt.opt.solve import extract_dispatch, extract_objective_terms, solve_model
+from flex_dep_opt.opt.model_size import count_model_size
+from flex_dep_opt.opt.solve import (
+    extract_dispatch,
+    extract_objective_terms,
+    solve_model,
+    solver_reported_seconds,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -299,6 +307,11 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
     commit_rows = []
     fcr_commit_rows = []
 
+    # Per-step timing and model-size diagnostics (pure instrumentation).
+    diag_enabled = bool(sim_cfg.step_diagnostics)
+    count_size = diag_enabled and bool(sim_cfg.step_diagnostics_model_size)
+    diag_rows: list[dict] = []
+
     def _result() -> SimulationResult:
         dispatch = pd.DataFrame(rows)
         dispatch.index.name = "time"
@@ -308,13 +321,22 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
         fcr_commits = pd.DataFrame(fcr_commit_rows)
         if fcr_commit_rows:
             fcr_commits = fcr_commits.sort_values("slot_start")
+        finished_at = datetime.now(ZoneInfo(LOCAL_TIMEZONE))
+        step_diag = pd.DataFrame(diag_rows) if diag_enabled else pd.DataFrame()
+        metadata = (
+            collect_run_metadata(settings, step_diag, started_at=run_started_at, finished_at=finished_at)
+            if diag_enabled
+            else None
+        )
         return SimulationResult(
             settings=settings,
             dispatch=dispatch,
             commits=commits,
             fcr_commits=fcr_commits,
             started_at=run_started_at,
-            finished_at=datetime.now(ZoneInfo(LOCAL_TIMEZONE)),
+            finished_at=finished_at,
+            step_diagnostics=step_diag,
+            metadata=metadata,
         )
 
     # ============================================================
@@ -323,6 +345,14 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
     pbar = tqdm(total=len(full_index), desc="MPC", unit="step", dynamic_ncols=True, disable=not progress)
     try:
         for i in range(len(full_index)):
+            t_step0 = perf_counter()
+            t_build = 0.0
+            t_solve1 = 0.0
+            t_solve2 = 0.0
+            t_solver_reported = float("nan")
+            pass2_invoked = False
+            model_size: dict[str, int] = {}
+
             current_time = full_index[i]
             next_time = current_time + pd.Timedelta(hours=step_hours)
             pbar.set_postfix(time=str(current_time.tz_convert(LOCAL_TIMEZONE)), E=f"{E_state:.1f} kWh")
@@ -489,7 +519,9 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
 
                 return _m
 
+            _t_build0 = perf_counter()
             model = _build_model(allow_imbalance=False, imb_penalty=0.0)
+            t_build += perf_counter() - _t_build0
 
             # Helper to set E0 consistently on a given model
             def _set_E0(_model):
@@ -554,9 +586,19 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
             used_rebap = False
 
             try:
+                _t_build1 = perf_counter()
                 _set_E0(model)
                 _set_terminal_terms(model)
-                solve_model(
+                t_build += perf_counter() - _t_build1
+
+                # Pass-1 model size (counted after parameterization so the active
+                # constraint count reflects the terminal-equality toggle). The
+                # counting time falls into t_other, not t_build.
+                if count_size:
+                    model_size = count_model_size(model)
+
+                _t_solve1 = perf_counter()
+                res1 = solve_model(
                     model,
                     solver_name=sim_cfg.solver,
                     threads=sim_cfg.solver_threads,
@@ -564,6 +606,8 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
                     time_limit_s=sim_cfg.solver_time_limit_s,
                     tee=sim_cfg.solver_tee,
                 )
+                t_solve1 = perf_counter() - _t_solve1
+                t_solver_reported = solver_reported_seconds(res1)
                 solved = True
                 used_rebap = False
 
@@ -573,16 +617,23 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
                     solved = False
                 else:
                     logger.info(f"PASS1 infeasible at {current_time} -- trying PASS2 (imbalance).")
+                    pass2_invoked = True
 
+                    _t_build2 = perf_counter()
                     model2 = _build_model(
                         allow_imbalance=True,
                         imb_penalty=imb_cfg.imbalance_volume_penalty_eur_per_kwh,
                     )
+                    t_build += perf_counter() - _t_build2
 
                     try:
+                        _t_build2b = perf_counter()
                         _set_E0(model2)
                         _set_terminal_terms(model2)
-                        solve_model(
+                        t_build += perf_counter() - _t_build2b
+
+                        _t_solve2 = perf_counter()
+                        res2 = solve_model(
                             model2,
                             solver_name=sim_cfg.solver,
                             threads=sim_cfg.solver_threads,
@@ -590,6 +641,8 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
                             time_limit_s=sim_cfg.solver_time_limit_s,
                             tee=sim_cfg.solver_tee,
                         )
+                        t_solve2 = perf_counter() - _t_solve2
+                        t_solver_reported = solver_reported_seconds(res2)
                         solved = True
                         used_rebap = True
                         model = model2
@@ -843,6 +896,37 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
             # 9.8) Roll energy state forward
             # --------------------------------------------------------
             E_state = float(first_row["E_next_kWh"])
+
+            # --------------------------------------------------------
+            # 9.9) Per-step diagnostics (timing + pass-1 model size)
+            # --------------------------------------------------------
+            if diag_enabled:
+                t_total = perf_counter() - t_step0
+                # t_other absorbs window slicing, mask building, dispatch
+                # extraction, commitments, any breakeven solves, recording and
+                # the model-size counting overhead; clamped against float noise.
+                t_other = max(0.0, t_total - t_build - t_solve1 - t_solve2)
+                diag_rows.append(
+                    {
+                        "step": i,
+                        "timestamp": current_time,
+                        "is_warmup": current_time < report_start,
+                        "window_length_steps": len(window_idx),
+                        "pass2_invoked": pass2_invoked,
+                        "t_build_s": t_build,
+                        "t_solve_pass1_s": t_solve1,
+                        "t_solve_pass2_s": t_solve2,
+                        "t_solver_reported_s": t_solver_reported,
+                        "t_other_s": t_other,
+                        "t_step_total_s": t_total,
+                        "n_variables": model_size.get("n_variables"),
+                        "n_binary": model_size.get("n_binary"),
+                        "n_integer": model_size.get("n_integer"),
+                        "n_continuous": model_size.get("n_continuous"),
+                        "n_constraints": model_size.get("n_constraints"),
+                    }
+                )
+
             pbar.update(1)
     finally:
         pbar.close()

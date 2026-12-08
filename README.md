@@ -215,6 +215,8 @@ After changing a parameter there, run `python scripts/generate_config_reference.
 | `simulation.solver_mip_gap` | float, optional | unset | Relative MIP gap termination criterion. Unset uses the solver default. |
 | `simulation.solver_time_limit_s` | int, optional | unset | Solver time limit per optimization in seconds. Unset means no limit. |
 | `simulation.solver_tee` | bool | `false` | Stream solver output to stdout. Useful to diagnose hangs or slow solves. |
+| `simulation.step_diagnostics` | bool | `true` | Record per-step timing and model-size diagnostics to `step_diagnostics.csv` and write `run_metadata.json`. Pure instrumentation; results are unaffected. |
+| `simulation.step_diagnostics_model_size` | bool | `true` | Count the pass-1 model size (variables, constraints) per step in the diagnostics. Disable to drop the counting overhead; requires `step_diagnostics`. |
 | `simulation.warmup_hours` | float (≥ 0) | `0.0` | Warm-up lead-in before the reporting window in hours. The MPC starts `warmup_hours` before `simulation.start`, so positions whose gate closes before the reporting start (e.g. the first delivery day's day-ahead auction, closing on D-1) are committed on a full horizon instead of defaulting to zero. Warm-up steps advance the state (SoC, committed positions) but are excluded from all results and KPIs. Input series must cover `start - warmup_hours`. Set above the day-ahead gate lead (more than about 12 h; at least about 40 h when FCR is enabled). 0 disables warm-up. |
 
 **`optimization`**: Markets, trading rules, MPC and depot model.

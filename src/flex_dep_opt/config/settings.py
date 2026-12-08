@@ -35,6 +35,20 @@ class SimulationSettings(_StrictModel):
         default=False,
         description="Stream solver output to stdout. Useful to diagnose hangs or slow solves.",
     )
+    step_diagnostics: bool = Field(
+        default=True,
+        description=(
+            "Record per-step timing and model-size diagnostics to `step_diagnostics.csv` and write "
+            "`run_metadata.json`. Pure instrumentation; results are unaffected."
+        ),
+    )
+    step_diagnostics_model_size: bool = Field(
+        default=True,
+        description=(
+            "Count the pass-1 model size (variables, constraints) per step in the diagnostics. "
+            "Disable to drop the counting overhead; requires `step_diagnostics`."
+        ),
+    )
     warmup_hours: float = Field(
         default=0.0,
         ge=0.0,

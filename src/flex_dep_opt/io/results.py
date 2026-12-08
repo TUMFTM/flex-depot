@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -202,6 +203,11 @@ class SimulationResult:
     fcr_commits: pd.DataFrame
     started_at: datetime
     finished_at: datetime
+    # Per-step timing and model-size diagnostics and run-level reproducibility
+    # metadata. Both are optional instrumentation: they are written only when
+    # present, so a result built without them keeps the original file set.
+    step_diagnostics: pd.DataFrame = field(default_factory=pd.DataFrame)
+    metadata: dict[str, Any] | None = None
 
     def save(self, run_dir: str | Path) -> Path:
         run_dir = Path(run_dir)
@@ -217,6 +223,14 @@ class SimulationResult:
             save_table_to_csv(self.commits, run_dir / "commit.csv", output_tz=LOCAL_TIMEZONE)
         if not self.fcr_commits.empty:
             save_table_to_csv(self.fcr_commits, run_dir / "fcr_commit.csv", output_tz=LOCAL_TIMEZONE)
+        if self.step_diagnostics is not None and not self.step_diagnostics.empty:
+            save_table_to_csv(
+                self.step_diagnostics, run_dir / "step_diagnostics.csv", output_tz=LOCAL_TIMEZONE
+            )
+        if self.metadata is not None:
+            (run_dir / "run_metadata.json").write_text(
+                json.dumps(self.metadata, indent=2, default=str), encoding="utf-8"
+            )
 
         save_run_info_txt(
             run_dir=run_dir,

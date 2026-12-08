@@ -207,6 +207,21 @@ examples\illustrative_example\disaggregation\run_disaggregation.bat       # Wind
 Output: `results/illustrative_example/disaggregation/figures/disaggregation_4day.{pdf,svg,png}`.
 See `disaggregation/README.md` for what is checked and the expected result.
 
+### Computational requirements figure
+
+Two-panel scalability analysis of the per-step MPC runtime: (a) over the MPC
+horizon length (S2, S3) and (b) over the flexibility scaling factor k (S3), per
+solver, with model size on a secondary axis. Driven by the per-step diagnostics
+(`step_diagnostics.csv`) the workflow now writes for every run:
+
+```bash
+bash examples/illustrative_example/computational_requirements/run_computational_requirements.sh   # Linux/macOS/Git Bash
+examples\illustrative_example\computational_requirements\run_computational_requirements.bat        # Windows cmd
+```
+
+Output: `results/illustrative_example/computational_requirements/figures/computational_requirements.{pdf,png}`.
+See `computational_requirements/README.md` for the sweeps, options and output columns.
+
 ## Expected results
 
 Produced with HiGHS on 2026-12-04 (runtimes on a standard desktop machine: 13th Gen Intel(R) Core(TM) i7 1.90 GHz, 32 GB RAM);

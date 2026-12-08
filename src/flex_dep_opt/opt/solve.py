@@ -175,6 +175,26 @@ def solve_model(
     return results
 
 
+def solver_reported_seconds(results: Any) -> float:
+    """
+    Best-effort solver-internal solve time in seconds from a SolverResults object.
+
+    Different solver interfaces expose the timing under different attributes;
+    probe the common ones and return NaN when none is available.
+    """
+    solver = getattr(results, "solver", None)
+    if solver is None:
+        return float("nan")
+    for attr in ("wallclock_time", "time", "wall_time", "user_time"):
+        value = getattr(solver, attr, None)
+        if value is not None:
+            try:
+                return float(value)
+            except (TypeError, ValueError):
+                continue
+    return float("nan")
+
+
 # =============================================================================
 # Result extraction
 # =============================================================================
