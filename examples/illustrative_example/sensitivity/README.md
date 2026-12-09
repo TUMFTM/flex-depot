@@ -40,7 +40,7 @@ benchmark). The null-skill ceilings are computed from the price data over the
 simulation window (`make_configs.py`):
 
 - DA: `std(p_DA)` ≈ 29.5 €/MWh (persistence vs. the window mean)
-- ID: `RMS(p_ID − p_DA)` ≈ 14.2 €/MWh (day-ahead price as the naive intraday forecast)
+- ID: `RMS(p_ID − p_DA)` ≈ 14.4 €/MWh (day-ahead price as the naive intraday forecast)
 
 so `sigma = k × ceiling`, fed into the model's AR(1) forecast-error block
 (`market/forecast_error.py`, `rho = 0.944`, same as S4). Three seeds per non-zero

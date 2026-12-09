@@ -215,6 +215,15 @@ __marimo__/
 /src/flex_dep_opt/post/plots_paper.py
 /src/flex_dep_opt/workflows/postprocessing_workflow_paper.py
 
+# Real, licence-restricted EPEX intraday (ID3) data — NEVER commit.
+# EPEX SPOT's licence permits research/teaching use but prohibits redistribution.
+# The bundled data/example/prices/prices_IDC_example.csv is SYNTHETIC, produced by
+# scripts/generate_example_idc_prices.py. Keep a real series ONLY under this name
+# for local paper reproduction; it is git-ignored so it can never be re-committed:
+/data/example/prices/prices_IDC_example_real.csv
+/data/prices/prices_ID_*.csv
+/data/prices/prices_IDC_*.csv
+
 # Time series test data,
 /data/flexibility/fleet_1_vb_bounds_15min.csv
 /data/flexibility/fleet_1_vb_bounds_15min_50kW.csv
