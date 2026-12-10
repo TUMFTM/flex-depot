@@ -62,7 +62,7 @@ OUT_PATH = _PRICES_DIR / "prices_IDC_example.csv"
 
 # --- parameters calibrated against aggregate statistics of a real ID3-minus-DA
 # spread (EUR/kWh); no real observation is stored here --------------------------
-SPREAD_AR_PHI = 0.929     # AR(1) mean-reversion of the spread (stable across months)
+SPREAD_AR_PHI = 0.929  # AR(1) mean-reversion of the spread (stable across months)
 
 # The real intraday-minus-day-ahead spread is strongly seasonal: its magnitude is
 # lowest in late winter (Feb ~14 EUR/MWh) and highest in spring/early summer with
@@ -70,12 +70,12 @@ SPREAD_AR_PHI = 0.929     # AR(1) mean-reversion of the spread (stable across mo
 # month look wrong, so the spread's monthly mean and std are matched to the real
 # series month by month. (month -> (mean, std) in EUR/kWh.)
 SPREAD_MONTHLY = {
-    1:  (0.0088, 0.0357),   # Jan
-    2:  (-0.0023, 0.0140),  # Feb
-    3:  (-0.0005, 0.0228),  # Mar
-    4:  (-0.0025, 0.0332),  # Apr
-    5:  (0.0023, 0.0257),   # May
-    6:  (0.0023, 0.0397),   # Jun
+    1: (0.0088, 0.0357),  # Jan
+    2: (-0.0023, 0.0140),  # Feb
+    3: (-0.0005, 0.0228),  # Mar
+    4: (-0.0025, 0.0332),  # Apr
+    5: (0.0023, 0.0257),  # May
+    6: (0.0023, 0.0397),  # Jun
     12: (-0.0264, 0.0064),  # Dec (series starts 2025-12-31, a few steps)
 }
 
@@ -96,7 +96,7 @@ def generate(seed: int = 42, da_path: Path = DA_PATH) -> pd.DataFrame:
     mean_t = np.array([SPREAD_MONTHLY[m][0] for m in month])
     std_t = np.array([SPREAD_MONTHLY[m][1] for m in month])
     # AR(1) innovation std that yields the target stationary std in each month
-    innov_std_t = std_t * np.sqrt(1.0 - SPREAD_AR_PHI ** 2)
+    innov_std_t = std_t * np.sqrt(1.0 - SPREAD_AR_PHI**2)
 
     # AR(1) mean-reverting spread with seasonally varying mean and variance
     dev = np.empty(n)  # deviation from the (time-varying) seasonal mean
@@ -127,7 +127,7 @@ def summary(df: pd.DataFrame, da_path: Path = DA_PATH) -> dict:
         "weekday_mean": round(float(p[wd < 5].mean()), 5),
         "weekend_mean": round(float(p[wd >= 5].mean()), 5),
         "corr_id_da": round(float(np.corrcoef(p, da)[0, 1]), 4),
-        "RMS(id-da)_eur_per_mwh": round(float(np.sqrt((spread ** 2).mean()) * 1000), 2),
+        "RMS(id-da)_eur_per_mwh": round(float(np.sqrt((spread**2).mean()) * 1000), 2),
     }
 
 
@@ -135,10 +135,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seed", type=int, default=42, help="random seed (default 42)")
     ap.add_argument("--out", type=Path, default=OUT_PATH, help="output CSV path")
-    ap.add_argument("--check", action="store_true",
-                    help="compare a fresh draw against the bundled CSV and exit")
-    ap.add_argument("--stats", action="store_true",
-                    help="print summary statistics of the generated series")
+    ap.add_argument(
+        "--check", action="store_true", help="compare a fresh draw against the bundled CSV and exit"
+    )
+    ap.add_argument("--stats", action="store_true", help="print summary statistics of the generated series")
     args = ap.parse_args()
 
     df = generate(args.seed)
