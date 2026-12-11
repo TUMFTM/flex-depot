@@ -265,6 +265,13 @@ batches/example/results
 /examples/illustrative_example_150/run_all.sh
 /examples/illustrative_example_150/settings_s1.toml
 /examples/illustrative_example_150/settings_s1_uni.toml
+
+# feasibility analysis: internal working notes / generated catalog (not part of the committed tooling).
+# The run outputs, per-run diagnostics and reliability_table.* live under /results/ and are already ignored.
+/examples/illustrative_example/feasibility/REPORT.md
+/examples/illustrative_example/feasibility/RUN_PLAN.md
+/examples/illustrative_example/feasibility/inventory.csv
+/examples/illustrative_example/feasibility/reliability_table_caption.txt
 /examples/illustrative_example_150/settings_s2.toml
 /examples/illustrative_example_150/settings_s2_uni.toml
 /examples/illustrative_example_150/settings_s3.toml
@@ -273,3 +280,7 @@ batches/example/results
 /examples/illustrative_example_150/settings_s4_uni.toml
 /data/example/flexibility/vb_bounds_example_150.csv
 /data/example/flexibility/vb_bounds_example_uni_150.csv
+/examples/illustrative_example/feasibility/table6_caption.txt
+/examples/illustrative_example/feasibility/table6_reliability.csv
+/examples/illustrative_example/feasibility/table6_reliability.tex
+/examples/illustrative_example/feasibility/REPORT.md

@@ -1,0 +1,119 @@
+# =============================================================================
+# Reliability analysis -- S4 extended to MARCH 2026.
+# Day-ahead + intraday + FCR, imperfect price foresight.
+#
+# IDENTICAL to examples/illustrative_example/settings_s4.toml EXCEPT for the
+# [simulation] window (start/end) and name. In particular the forecast-error
+# model is UNCHANGED: sigma_DA = 12.5, sigma_ID = 6.0 EUR/MWh, rho = 0.944,
+# seed 1 (DA) / seed 2 (ID). All data sources, fleet, bands, gate closures,
+# horizons, penalties and net-tariff settings are unchanged. The bundled input
+# series already cover 2026-01-01..2026-06-30, so no data preparation is
+# required for this window (see feasibility/README.md).
+#
+# NOTE: the reporting window 2026-03-01..2026-04-01 (Europe/Berlin) contains the
+# spring-forward DST change on 2026-03-29 (23-hour day). Expected reporting
+# steps: 2972 (743 h x 4); with 48 h warm-up: n_steps = 3165. See
+# feasibility/verify_data_coverage.py.
+# =============================================================================
+
+[simulation]
+start = "2026-03-01 00:00"
+end = "2026-04-01 00:00"
+timestep_hours = 0.25
+name = "feasibility_s4_mar"
+solver = "highs"
+warmup_hours = 48   # spin-up before the reporting window so the first day's DA/FCR gates commit on a full horizon (excluded from results/KPIs)
+
+[optimization.markets.dayahead]
+enabled = true
+source = "data/example/prices/prices_DA_example.csv"
+fee_eur_per_kwh = 0.00005                     # clearing fee + exchange fee + broker fee + ...
+
+[optimization.markets.dayahead.forecast_error]
+enabled = true
+sigma_eur_per_mwh = 12.5   # DA forecast RMSE; upper end of calm-period literature (5-20 EUR/MWh); ~0.4x std(p_DA) over the simulated month
+rho = 0.944                # lag-1 autocorrelation per 15-min step
+seed = 1
+
+[optimization.markets.intraday]
+enabled = true
+source = "data/example/prices/prices_IDC_example.csv"
+fee_eur_per_kwh = 0.0001                      # clearing fee + exchange fee + broker fee + ...
+
+[optimization.markets.intraday.forecast_error]
+enabled = true
+sigma_eur_per_mwh = 6.0    # ID forecast RMSE; hourly-ID literature level (3-9 EUR/MWh; 15-min higher); ~0.4x RMS(p_ID - p_DA) over the simulated month
+rho = 0.944                # lag-1 autocorrelation per 15-min step
+seed = 2                   # distinct from DA seed so the two markets draw independent AR(1) shapes
+
+[optimization.trading]
+mode = "realistic"
+
+[optimization.trading.dayahead]
+gate_closure_hour = "12:00"
+closes_previous_day = true
+
+[optimization.trading.intraday]
+offset_minutes_before_delivery = 5 # continuous intraday gate closure 5 min before delivery
+
+[optimization.trading.fcr]
+enabled = true
+prices_source = "data/example/prices/prices_FCR_example.xlsx"
+frequency_source = "data/example/frequency/frequency_example.csv"
+breakeven_analysis = false
+breakeven_include_zero_bid = false
+gate_closure_hour = "08:00"
+gate_closure_closes_previous_day = true
+gate_closure_timezone = "Europe/Berlin"
+product_hours = 4.0
+bid_block_mw = 1.0
+energy_reserve_minutes = 15.0
+reserve_penalty_eur_per_kwh = 10.0
+balance_penalty_eur_per_kwh = 0.0001
+frequency_nominal_hz = 50.0
+deadband_hz = 0.010
+full_activation_hz = 0.200
+
+[optimization.imbalance]
+enabled = true
+source_pos = "data/example/prices/prices_reBAPpos_example.csv"
+source_neg = "data/example/prices/prices_reBAPneg_example.csv"
+imbalance_volume_penalty_eur_per_kwh = 1000.0
+
+[optimization]
+virtual_arbitrage = false
+
+[optimization.mpc]
+da_horizon_hours = 48
+id_horizon_hours = 48
+fcr_price_horizon_hours = 48
+fcr_frequency_horizon_minutes = 0
+terminal_condition = true
+terminal_weight_eur_per_kwh = 50.0
+
+[optimization.flexibility]
+bounds_file = "data/example/flexibility/vb_bounds_example.csv"
+
+[optimization.flexibility.cycle_regularization]
+enabled = true
+cost_eur_per_kwh_throughput = 0.02
+
+[optimization.depot]
+eta_grid2depot = 0.98
+eta_depot2grid = 0.98
+grid_connection_limit = 4200
+
+[optimization.net_tariff]
+enabled = true
+energy_price_eur_per_kwh = 0.0391
+capacity_price_eur_per_kw_year = 11.95
+reference_peak_kw = 1400.0
+initial_annual_peak_kw = 0.0
+peak_shaving = false
+mispel_a11_enabled = true
+v2g_grid_fee_exemption_eligible = true
+
+[postprocessing.reference_driving_energy_costs]
+enabled = true
+static_price_eur_per_kwh = 0.1142
+energy_column = "Ref_driving_energy_kWh"
