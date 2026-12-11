@@ -3,7 +3,7 @@ Computational-requirements figure of the illustrative example.
 
 Two panels in the shared paper style:
   (a) per-step time vs. MPC horizon length (S2 and S3)
-  (b) per-step time vs. flexibility scaling factor k (S3)
+  (b) per-step time vs. flexibility scaling factor gamma (S3)
 
 Each solver gets its own colour and each scenario its own marker. For every
 series the median total per-step time is drawn as a solid line with a P5-P95
@@ -12,7 +12,7 @@ the x variable, so it is shown as a secondary *top* x-axis that relabels the
 same tick positions in model terms (variable count in panel a, FCR bid integer
 range in blocks in panel b) — no competing right-hand y-axis is needed.
 
-Panel (b) uses a broken y-axis: a HiGHS outlier at k=10 (median ~9 s, P95 ~70 s)
+Panel (b) uses a broken y-axis: a HiGHS outlier at gamma=10 (median ~9 s, P95 ~70 s)
 would otherwise flatten every other point onto the zero line. The lower segment
 resolves the medians, the upper segment keeps the P5-P95 band visible.
 
@@ -71,7 +71,8 @@ def _size_top_axis(ax, positions, labels, xlabel: str) -> None:
     """Relabel the same x positions in model-size terms on a secondary top axis.
 
     The model size is a deterministic function of the x variable (horizon or
-    scale factor), so it belongs on the axis, not on a competing data series.
+    flexibility scale factor gamma), so it belongs on the axis, not on a
+    competing data series.
     """
     ax2 = ax.twiny()
     ax2.set_xlim(ax.get_xlim())
@@ -158,7 +159,7 @@ def _panel_flexibility(ax_top, ax_bot, flex: pd.DataFrame) -> None:
     ax_top.plot([0, 1], [0, 0], transform=ax_top.transAxes, **mark)
     ax_bot.plot([0, 1], [1, 1], transform=ax_bot.transAxes, **mark)
 
-    ax_bot.set_xlabel("Flexibility scale factor $k$")
+    ax_bot.set_xlabel(r"Flexibility scale factor $\gamma$")
     ax_bot.set_ylabel("Time per step [s]")
     ax_bot.legend(fontsize=SMALL_FONT_PT, frameon=False, loc="upper left")
 
