@@ -76,7 +76,7 @@ python examples/illustrative_example/disaggregation/band_diagnostics.py --run-di
 ## Expected result
 
 Over the 4-day window the summed disaggregated vehicle deliveries reproduce the
-aggregate schedule with a maximum tracking deviation on the order of 1e-11 kW
+aggregate schedule with a maximum tracking deviation on the order of 1e-9 kW
 (solver tolerance) at every step — including all FCR-activation and fallback
 steps — with every per-vehicle SoC inside `[0, capacity]` and no simultaneous
 charge/discharge. The committed dispatch stays inside the robust power and energy
