@@ -222,6 +222,25 @@ examples\illustrative_example\computational_requirements\run_computational_requi
 Output: `results/illustrative_example/computational_requirements/figures/computational_requirements.{pdf,png}`.
 See `computational_requirements/README.md` for the sweeps, options and output columns.
 
+### Capability ablation
+
+Quantifies the contribution of individual framework capabilities by removing one
+capability at a time from a reference scenario on identical inputs (February 2026):
+market access (S1/S2 vs. S3), gate-closure binding (`trading.mode = "none"` on S2),
+and the PASS2 imbalance fallback (`imbalance.enabled = false` on S3). The runner
+executes the reference and ablation runs, then aggregates a contribution table and a
+PASS2-dependence table across all existing runs:
+
+```bash
+bash examples/illustrative_example/ablation/run_ablation.sh    # Linux/macOS/Git Bash
+examples\illustrative_example\ablation\run_ablation.bat        # Windows cmd
+```
+
+Output: `results/illustrative_example/ablation/ablation_table.{csv,md,tex}` and
+`fallback_dependence.csv`. See `ablation/README.md` for the runs, the exact config
+diffs, the metric definition and the interpretation notes (the no-gate-closure
+advantage is not realizable; an aborted run has no monthly value).
+
 ## Expected results
 
 Produced with HiGHS on 2026-12-09 (runtimes on a standard desktop machine: 13th Gen Intel(R) Core(TM) i7 1.90 GHz, 32 GB RAM);

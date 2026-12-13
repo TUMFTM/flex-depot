@@ -39,6 +39,7 @@ def _minimal_settings(da_source: Path, da_forecast_source: Path | None) -> Simpl
                 intraday=SimpleNamespace(enabled=False, source="", forecast_source=None),
             ),
             imbalance=SimpleNamespace(enabled=False, source_pos="", source_neg=""),
+            trading=SimpleNamespace(fcr=SimpleNamespace(enabled=False)),
         )
     )
 

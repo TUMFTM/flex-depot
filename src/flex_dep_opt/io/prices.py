@@ -109,11 +109,27 @@ def build_prices_from_settings(settings: Settings, *, tz: str = "UTC") -> dict[s
     if mk_cfg.intraday.enabled:
         prices_by_market["ID"] = read_prices_csv(mk_cfg.intraday.source, tz=tz)
 
-    # Optional: imbalance / reBAP (pos/neg)
+    # Optional: imbalance / reBAP (pos/neg).
+    # The reBAP series also price FCR activation energy (obj_fcr_activation_cashflow),
+    # so they are loaded whenever FCR is enabled as well -- the activation valuation
+    # then no longer depends on the PASS2 fallback switch (imbalance.enabled). PASS2
+    # itself stays gated on imbalance.enabled in the MPC workflow.
     imb_cfg = settings.optimization.imbalance
+    fcr_enabled = settings.optimization.trading.fcr.enabled
     if imb_cfg.enabled:
         prices_by_market["IMB_POS"] = read_prices_csv(imb_cfg.source_pos, tz=tz)
         prices_by_market["IMB_NEG"] = read_prices_csv(imb_cfg.source_neg, tz=tz)
+    elif fcr_enabled:
+        if imb_cfg.source_pos and imb_cfg.source_neg:
+            prices_by_market["IMB_POS"] = read_prices_csv(imb_cfg.source_pos, tz=tz)
+            prices_by_market["IMB_NEG"] = read_prices_csv(imb_cfg.source_neg, tz=tz)
+        else:
+            warnings.warn(
+                "optimization.trading.fcr.enabled=true but no reBAP imbalance price "
+                "sources are configured (optimization.imbalance.source_pos/source_neg); "
+                "FCR activation energy will not be valued at the reBAP price.",
+                stacklevel=2,
+            )
 
     return prices_by_market
 
