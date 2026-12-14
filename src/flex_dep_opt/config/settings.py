@@ -87,6 +87,26 @@ class ForecastErrorSettings(_StrictModel):
         Field(ge=0.0, lt=1.0, description="Lag-1 autocorrelation of the forecast error per 15-minute step."),
     ] = 0.944
     seed: int = Field(default=1, description="Random seed of the forecast-error series.")
+    reveal_after_publication: bool = Field(
+        default=False,
+        description=(
+            "Day-ahead only. Once the day-ahead auction result for a delivery interval has been "
+            "published, let the MPC decide on the realized day-ahead price for that interval instead of "
+            "the perturbed forecast. The publication time is derived from the day-ahead auction calendar "
+            "(gate closure + `publication_offset_minutes`), independent of the trading mode. Off by "
+            "default; with it off the decision prices are unchanged."
+        ),
+    )
+    publication_offset_minutes: Annotated[
+        float,
+        Field(
+            ge=0.0,
+            description=(
+                "Minutes after the day-ahead gate closure at which the auction result is published. "
+                "Only used when `reveal_after_publication` is true."
+            ),
+        ),
+    ] = 45.0
 
 
 class MarketDetail(_StrictModel):
@@ -109,6 +129,16 @@ class MarketDetail(_StrictModel):
 class Markets(_StrictModel):
     dayahead: MarketDetail = Field(description="Day-ahead market.")
     intraday: MarketDetail = Field(description="Intraday market.")
+
+    @model_validator(mode="after")
+    def _reveal_is_dayahead_only(self) -> "Markets":
+        if self.intraday.forecast_error.reveal_after_publication:
+            raise ValueError(
+                "optimization.markets.intraday.forecast_error.reveal_after_publication is not "
+                "supported (there is no intraday auction publication to reveal); it applies to the "
+                "day-ahead market only."
+            )
+        return self
 
 
 class TradingDayahead(_StrictModel):

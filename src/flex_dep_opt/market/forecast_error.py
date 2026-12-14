@@ -60,3 +60,31 @@ def perturb_prices(settlement: pd.Series, z: pd.Series, sigma_eur_per_mwh: float
     decision = settlement + (sigma_eur_per_mwh / 1000.0) * z.reindex(settlement.index)
     decision.name = settlement.name
     return decision
+
+
+def reveal_published_prices(
+    forecast: pd.Series,
+    realized: pd.Series,
+    publication_times: pd.Series,
+    current_time: pd.Timestamp,
+) -> pd.Series:
+    """
+    Blend forecast and realized prices by auction publication state at `current_time`.
+
+    For each delivery interval tau in `forecast.index`, the decision price is the
+    realized price if the auction result for tau is already published at the decision
+    instant (`current_time >= publication_times[tau]`), and the perturbed forecast
+    otherwise. This models an optimizer that, once a day-ahead auction result is public,
+    decides on the realized clearing price for that interval instead of its forecast.
+
+    `realized` and `publication_times` must cover `forecast.index`. The series name and
+    index of `forecast` are preserved. Pure and timing-driven: it does not touch the
+    forecast-error draw, so with no published intervals it returns `forecast` unchanged.
+    """
+    revealed = forecast.copy()
+    pub = publication_times.reindex(forecast.index)
+    published = pub <= current_time
+    if published.any():
+        revealed.loc[published] = realized.reindex(forecast.index).loc[published]
+    revealed.name = forecast.name
+    return revealed

@@ -6,8 +6,14 @@ REM Runs the reference scenarios (ref_s1 DA, ref_s2 DA+ID, ref_s3 DA+ID+FCR) and
 REM ablation variants that each remove one capability on identical inputs:
 REM   s2_no_gate_closure  trading.mode="none"     (gate-closure binding removed)
 REM   s3_no_fallback      imbalance.enabled=false (PASS2 imbalance fallback removed)
+REM plus the gate-closure comparison under imperfect price foresight (3 seed pairs):
+REM   s2_fc_ref_<seed>              DA+ID forecast errors, mode="realistic"
+REM   s2_fc_no_gate_closure_<seed>  DA+ID forecast errors, mode="none"
+REM   s2_fc_ref_1_reveal_off        as s2_fc_ref_1 but DA auction reveal off (verification)
 REM Each run does run-sim + run-post into results\illustrative_example\ablation\<run_id>\
 REM with stdout/stderr in run.log, then aggregate_ablation.py + fallback_dependence.py.
+REM run_index.csv is MERGED (rows keyed by run_id), never truncated, so running a subset of
+REM scenarios never drops earlier runs; aggregate_ablation.py also discovers all run dirs.
 REM
 REM Fail fast on every run EXCEPT s3_no_fallback: that run is expected to stop at the
 REM first step where the market-balanced PASS1 is infeasible (a non-zero exit code is a
@@ -19,6 +25,7 @@ REM         run_ablation.bat ref_s3 s3_no_fallback  (only the named run[s])
 REM         run_ablation.bat --force ref_s3       (re-run even if kpis.csv present)
 REM         run_ablation.bat --smoke              (all runs on the 4-day smoke window)
 REM run_id tokens: ref_s1 ref_s2 ref_s3 s2_no_gate_closure s3_no_fallback
+REM                s2_fc_ref_{1,2,3} s2_fc_no_gate_closure_{1,2,3} s2_fc_ref_1_reveal_off
 REM Expect ~30-45 min per full-window run with HiGHS; smoke runs a few minutes each.
 REM ===========================================================================
 setlocal enabledelayedexpansion
@@ -46,7 +53,7 @@ for %%A in (%*) do (
         set "SEL=!SEL! %%A"
     )
 )
-if "!SEL!"=="" set "SEL=ref_s1 ref_s2 ref_s3 s2_no_gate_closure s3_no_fallback"
+if "!SEL!"=="" set "SEL=ref_s1 ref_s2 ref_s3 s2_no_gate_closure s2_fc_ref_1 s2_fc_no_gate_closure_1 s2_fc_ref_2 s2_fc_no_gate_closure_2 s2_fc_ref_3 s2_fc_no_gate_closure_3 s2_fc_ref_1_reveal_off s3_no_fallback"
 
 if "!SMOKE!"=="1" (
     set "CFGDIR=%ABL%\configs\smoke"
@@ -57,8 +64,12 @@ if "!SMOKE!"=="1" (
 )
 if not exist "%OUT%" mkdir "%OUT%"
 set "INDEX=%OUT%\run_index.csv"
-REM Redirection first so a trailing field is never parsed as a stream id.
-> "%INDEX%" echo run_id,run_dir,runtime_s,exit_code
+REM Merge, never truncate: write the header only if the index does not exist yet, so a subset
+REM re-run preserves the earlier runs' rows. The redirect is inside the parenthesized block so
+REM it never truncates an existing index. :index_put below replaces each run_id row in place.
+if not exist "%INDEX%" (
+    > "%INDEX%" echo run_id,run_dir,runtime_s,exit_code
+)
 
 set "FAIL="
 for %%R in (!SEL!) do (
@@ -111,13 +122,24 @@ goto :run_record
 "%PY%" -c "import time;print(int(time.time()))" > "%TEMP%\_abl_epoch.txt"
 set /p T1=<"%TEMP%\_abl_epoch.txt"
 set /a RUNTIME=!T1!-!T0!
->> "%INDEX%" echo %RID%,%DIR%,!RUNTIME!,!RC!
+call :index_put "%RID%" "%DIR%" "!RUNTIME!" "!RC!"
 echo === [%RID%] done ^(exit !RC!^) -^> %DIR% in !RUNTIME! s ===
 exit /b 0
 
 :run_skip
 echo === [%RID%] already completed -- skipping (use --force to re-run) ===
->> "%INDEX%" echo %RID%,%DIR%,,0
+call :index_put "%RID%" "%DIR%" "" "0"
+exit /b 0
+
+REM --- index_put RID DIR RUNTIME RC: drop any existing row for RID, then append the new one ---
+:index_put
+> "%INDEX%.tmp" (
+    for /f "usebackq delims=" %%L in ("%INDEX%") do (
+        echo %%L| findstr /b /c:"%~1," >nul || echo %%L
+    )
+)
+move /y "%INDEX%.tmp" "%INDEX%" >nul
+>> "%INDEX%" echo %~1,%~2,%~3,%~4
 exit /b 0
 
 :run_missing_cfg

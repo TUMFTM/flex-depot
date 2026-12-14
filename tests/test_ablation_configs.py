@@ -56,7 +56,10 @@ def test_generator_reproduces_committed_configs(tmp_path, monkeypatch):
 def test_every_config_validates(variant):
     from flex_dep_opt.config.settings import Settings
 
-    for run_id in ("ref_s1", "ref_s2", "ref_s3", "s2_no_gate_closure", "s3_no_fallback"):
+    generator = _load_generator()
+    run_ids = list(generator.RUNS) + list(generator.FC_RUNS)
+    assert set(run_ids) >= {"ref_s1", "ref_s2", "ref_s3", "s2_no_gate_closure", "s3_no_fallback"}
+    for run_id in run_ids:
         Settings.from_toml(CONFIGS_DIR / f"{variant}{run_id}.toml")
 
 
@@ -84,6 +87,54 @@ def test_s2_no_gate_closure_switches_trading_mode_only():
     assert run.optimization.trading.mode == "none"
     assert run.optimization.trading.fcr.enabled is False  # S2 has no FCR -> "none" is valid
     assert run.optimization.imbalance.enabled is True  # fallback untouched
+
+
+def test_fc_runs_add_forecast_errors_with_dayahead_reveal():
+    from flex_dep_opt.config.settings import Settings
+
+    base = Settings.from_toml(ABL_DIR.parent / "settings_s2.toml")
+    # base S2 has no forecast errors and no reveal
+    assert base.optimization.markets.dayahead.forecast_error.enabled is False
+    assert base.optimization.markets.dayahead.forecast_error.reveal_after_publication is False
+
+    for seed_pair, (da_seed, id_seed) in enumerate([(1, 2), (3, 4), (5, 6)], start=1):
+        for variant, mode in (("s2_fc_ref", "realistic"), ("s2_fc_no_gate_closure", "none")):
+            run = Settings.from_toml(CONFIGS_DIR / f"{variant}_{seed_pair}.toml")
+            da_fe = run.optimization.markets.dayahead.forecast_error
+            id_fe = run.optimization.markets.intraday.forecast_error
+            # DA + ID forecast errors active with the S4 sigma/rho and distinct seeds
+            assert da_fe.enabled is True and id_fe.enabled is True
+            assert da_fe.sigma_eur_per_mwh == 12.5 and id_fe.sigma_eur_per_mwh == 6.0
+            assert da_fe.rho == 0.944 and id_fe.rho == 0.944
+            assert da_fe.seed == da_seed and id_fe.seed == id_seed
+            # DA auction reveal on; ID stays unchanged (reveal is day-ahead only)
+            assert da_fe.reveal_after_publication is True
+            assert da_fe.publication_offset_minutes == 45
+            assert id_fe.reveal_after_publication is False
+            # trading mode is the only other difference from S2
+            assert run.optimization.trading.mode == mode
+            assert run.optimization.trading.fcr.enabled is False
+
+
+def test_reveal_off_verification_run_matches_s2_fc_ref_1_except_reveal():
+    from flex_dep_opt.config.settings import Settings
+
+    on = Settings.from_toml(CONFIGS_DIR / "s2_fc_ref_1.toml")
+    off = Settings.from_toml(CONFIGS_DIR / "s2_fc_ref_1_reveal_off.toml")
+    on_da = on.optimization.markets.dayahead.forecast_error
+    off_da = off.optimization.markets.dayahead.forecast_error
+    # Only the reveal flag differs; everything else (incl. realistic mode and ID errors) matches.
+    assert on_da.reveal_after_publication is True
+    assert off_da.reveal_after_publication is False
+    assert off.optimization.trading.mode == "realistic"
+    assert on_da.seed == off_da.seed == 1
+    assert on_da.sigma_eur_per_mwh == off_da.sigma_eur_per_mwh == 12.5
+
+    on_d = on.optimization.model_dump()
+    off_d = off.optimization.model_dump()
+    on_d["markets"]["dayahead"]["forecast_error"].pop("reveal_after_publication")
+    off_d["markets"]["dayahead"]["forecast_error"].pop("reveal_after_publication")
+    assert on_d == off_d  # identical apart from the reveal flag
 
 
 def test_s3_no_fallback_disables_fallback_but_keeps_fcr():

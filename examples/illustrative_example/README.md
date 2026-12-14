@@ -61,8 +61,18 @@ shapes. `sigma = 0` (or `enabled = false`) reproduces perfect foresight (S3)
 bit-for-bit.
 
 The implementation lives in `src/flex_dep_opt/market/forecast_error.py`
-(`draw_ar1_shape`, `perturb_prices`); `tests/test_forecast_error.py` guards the
-reproducibility, unit-variance, target-RMSE and autocorrelation properties.
+(`draw_ar1_shape`, `perturb_prices`, `reveal_published_prices`);
+`tests/test_forecast_error.py` guards the reproducibility, unit-variance, target-RMSE and
+autocorrelation properties.
+
+The day-ahead `forecast_error` block carries an optional auction-reveal extension
+(`reveal_after_publication`, off by default and unused by S4): once a delivery interval's
+day-ahead auction result has been published — derived from the DA auction calendar (gate
+closure + `publication_offset_minutes`, default 45, independent of the trading mode) — the
+MPC decides on the realized day-ahead price for that interval instead of the perturbed
+forecast. The intraday forecast error is unaffected (day-ahead only). The capability
+ablation (`ablation/`) uses it to compare the gate-closure binding under imperfect
+foresight; see that folder's README.
 
 ## Modelling note: FCR activation energy and reBAP
 

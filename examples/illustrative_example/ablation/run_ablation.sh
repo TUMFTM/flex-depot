@@ -6,8 +6,14 @@
 # ablation variants that each remove one capability on identical inputs:
 #   s2_no_gate_closure  trading.mode="none"     (gate-closure binding removed)
 #   s3_no_fallback      imbalance.enabled=false (PASS2 imbalance fallback removed)
+# plus the gate-closure comparison under imperfect price foresight (3 seed pairs):
+#   s2_fc_ref_<seed>              DA+ID forecast errors, mode="realistic"
+#   s2_fc_no_gate_closure_<seed>  DA+ID forecast errors, mode="none"
+#   s2_fc_ref_1_reveal_off        as s2_fc_ref_1 but DA auction reveal off (verification)
 # Each run does run-sim + run-post into results/illustrative_example/ablation/<run_id>/
 # with stdout/stderr in run.log, then aggregate_ablation.py + fallback_dependence.py.
+# run_index.csv is MERGED (rows keyed by run_id), never truncated, so running a subset of
+# scenarios never drops earlier runs; aggregate_ablation.py also discovers all run dirs.
 #
 # Fail fast on every run EXCEPT s3_no_fallback: that run is expected to stop at the
 # first step where the market-balanced PASS1 is infeasible (a non-zero exit code is a
@@ -21,6 +27,7 @@
 #   bash run_ablation.sh --smoke                # all runs on the 4-day smoke window
 #
 # run_id tokens: ref_s1 ref_s2 ref_s3 s2_no_gate_closure s3_no_fallback
+#                s2_fc_ref_{1,2,3} s2_fc_no_gate_closure_{1,2,3} s2_fc_ref_1_reveal_off
 # Expect ~30-45 min per full-window run with HiGHS; smoke runs a few minutes each.
 # =============================================================================
 set -u
@@ -43,7 +50,9 @@ while [ $# -gt 0 ]; do
         *) SEL="$SEL $1"; shift;;
     esac
 done
-[ -z "$SEL" ] && SEL="ref_s1 ref_s2 ref_s3 s2_no_gate_closure s3_no_fallback"
+[ -z "$SEL" ] && SEL="ref_s1 ref_s2 ref_s3 s2_no_gate_closure \
+s2_fc_ref_1 s2_fc_no_gate_closure_1 s2_fc_ref_2 s2_fc_no_gate_closure_2 \
+s2_fc_ref_3 s2_fc_no_gate_closure_3 s2_fc_ref_1_reveal_off s3_no_fallback"
 
 if [ "$SMOKE" = "1" ]; then
     CFGDIR="$ABL/configs/smoke"
@@ -54,7 +63,16 @@ else
 fi
 mkdir -p "$OUT"
 INDEX="$OUT/run_index.csv"
-echo "run_id,run_dir,runtime_s,exit_code" > "$INDEX"
+# Merge, never truncate: keep the header, drop any prior row for this run_id, append the new
+# one. A subset re-run therefore preserves the earlier runs' rows (and their runtimes).
+[ -f "$INDEX" ] || echo "run_id,run_dir,runtime_s,exit_code" > "$INDEX"
+
+index_put() {  # run_id run_dir runtime_s exit_code
+    local tmp="$INDEX.tmp"
+    grep -v "^$1," "$INDEX" > "$tmp" 2>/dev/null || true
+    mv "$tmp" "$INDEX"
+    echo "$1,$2,$3,$4" >> "$INDEX"
+}
 
 run_one() {
     local rid="$1"
@@ -63,7 +81,7 @@ run_one() {
     if [ ! -f "$cfg" ]; then echo "ERROR: config $cfg missing." >&2; return 1; fi
     if [ "$FORCE" = "0" ] && [ -f "$dir/kpis.csv" ]; then
         echo "=== [$rid] already completed -- skipping (use --force to re-run) ==="
-        echo "$rid,$dir,,0" >> "$INDEX"
+        index_put "$rid" "$dir" "" 0
         return 0
     fi
     mkdir -p "$dir"
@@ -91,7 +109,7 @@ run_one() {
         fi
     fi
     t1=$(date +%s)
-    echo "$rid,$dir,$((t1 - t0)),$rc" >> "$INDEX"
+    index_put "$rid" "$dir" "$((t1 - t0))" "$rc"
     echo "=== [$rid] done (exit $rc) -> $dir in $((t1 - t0)) s ==="
     return 0
 }

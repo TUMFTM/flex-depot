@@ -237,6 +237,8 @@ After changing a parameter there, run `python scripts/generate_config_reference.
 | `optimization.markets.dayahead.forecast_error.sigma_eur_per_mwh` | float (≥ 0) | `0.0` | Standard deviation of the forecast error in €/MWh. |
 | `optimization.markets.dayahead.forecast_error.rho` | float (≥ 0, < 1) | `0.944` | Lag-1 autocorrelation of the forecast error per 15-minute step. |
 | `optimization.markets.dayahead.forecast_error.seed` | int | `1` | Random seed of the forecast-error series. |
+| `optimization.markets.dayahead.forecast_error.reveal_after_publication` | bool | `false` | Day-ahead only. Once a delivery interval's day-ahead auction result has been published, let the MPC decide on the realized day-ahead price for that interval instead of the perturbed forecast. The publication time is derived from the day-ahead auction calendar (gate closure + `publication_offset_minutes`), independent of the trading mode. With it off the decision prices are unchanged. |
+| `optimization.markets.dayahead.forecast_error.publication_offset_minutes` | float (≥ 0) | `45` | Minutes after the day-ahead gate closure at which the auction result is published. Only used when `reveal_after_publication` is true. |
 | `optimization.markets.intraday.enabled` | bool | `false` | Enable participation in this market. |
 | `optimization.markets.intraday.source` | str | required | CSV file with the realized price time series, used for settlement. |
 | `optimization.markets.intraday.forecast_source` | str, optional | unset | Optional CSV with a price forecast used for MPC decisions. If omitted, realized prices are used (perfect foresight, upper-bound potential). Settlement always uses `source`. |

@@ -20,6 +20,20 @@ Runs (each config is the base scenario TOML with ONLY the listed keys plus
   s2_no_gate_closure  <- settings_s2.toml   trading.mode = "none"   (gate closures off)
   s3_no_fallback      <- settings_s3.toml   imbalance.enabled = false (PASS2 fallback off)
 
+A second family compares the gate-closure binding under imperfect price foresight
+(settings_s2 plus the S4 DA/ID forecast-error blocks, DA auction reveal on; see FC_RUNS):
+
+  s2_fc_ref_<seed>              <- settings_s2.toml   DA+ID forecast errors, mode = "realistic"
+  s2_fc_no_gate_closure_<seed>  <- settings_s2.toml   DA+ID forecast errors, mode = "none"
+
+three seed pairs each (6 runs). With gate closures off, DA positions can be chosen after the
+auction result is published, so the advantage over the reference is look-ahead bias.
+
+  s2_fc_ref_1_reveal_off        <- settings_s2.toml   as s2_fc_ref_1 but DA reveal off
+
+is a verification run: in realistic mode the DA auction reveal cannot change any KPI, so its
+results must match s2_fc_ref_1 within solver tolerance (checked in aggregate_ablation.py).
+
 s3_no_gate_closure is intentionally NOT generated: FCR requires trading.mode="realistic"
 (the "none"/always-open mode has no FCR gate semantics and is rejected by the config
 validator), and the DA/ID/FCR gate closures cannot be moved to delivery / slot start
@@ -65,6 +79,61 @@ RUNS: dict[str, tuple[str, dict[tuple[str, str], str]]] = {
     "s2_no_gate_closure": ("settings_s2.toml", {("optimization.trading", "mode"): '"none"'}),
     "s3_no_fallback": ("settings_s3.toml", {("optimization.imbalance", "enabled"): "false"}),
 }
+
+# -----------------------------------------------------------------------------
+# Gate-closure comparison under imperfect price foresight.
+#
+# Base = settings_s2.toml plus the DA and ID forecast-error blocks of settings_s4.toml
+# (same sigma and rho), with the day-ahead auction reveal switched on: once a delivery
+# interval's DA auction result is published, the MPC decides on the realized DA price for
+# that interval instead of the perturbed forecast (ID forecast unchanged). Two variants:
+#
+#   s2_fc_ref_<seed>              trading.mode = "realistic"  (gate closures bind)
+#   s2_fc_no_gate_closure_<seed>  trading.mode = "none"       (gate closures off)
+#
+# With gate closures off, DA positions can be chosen after the auction result is known, so
+# the advantage over the reference is value that cannot be realized (look-ahead bias).
+# Three seed pairs are drawn; DA and ID use distinct seeds so the two markets draw
+# independent AR(1) shapes (the S4 convention; seed pair 1 reproduces S4's 1/2).
+# -----------------------------------------------------------------------------
+FC_SIGMA_DA = 12.5  # DA forecast RMSE in EUR/MWh (same as settings_s4.toml)
+FC_SIGMA_ID = 6.0  # ID forecast RMSE in EUR/MWh (same as settings_s4.toml)
+FC_RHO = 0.944  # AR(1) lag-1 autocorrelation per 15-min step (same as settings_s4.toml)
+FC_PUBLICATION_OFFSET_MIN = 45  # minutes after the DA gate closure at which results publish
+
+SEED_PAIRS = [(1, 2), (3, 4), (5, 6)]  # (DA seed, ID seed) per seed pair; distinct per market
+
+# run_id -> (trading.mode, DA seed, ID seed, DA auction reveal on)
+FC_RUNS: dict[str, tuple[str, int, int, bool]] = {}
+for _i, (_da_seed, _id_seed) in enumerate(SEED_PAIRS, start=1):
+    FC_RUNS[f"s2_fc_ref_{_i}"] = ("realistic", _da_seed, _id_seed, True)
+    FC_RUNS[f"s2_fc_no_gate_closure_{_i}"] = ("none", _da_seed, _id_seed, True)
+
+# Verification run: identical to s2_fc_ref_1 but with the DA auction reveal off. In
+# realistic trading mode the reveal cannot change any KPI (day-ahead positions are already
+# committed at their D-1 gate before the auction result is published), so this run's KPIs
+# must match s2_fc_ref_1 within solver tolerance; aggregate_ablation.py reports the match.
+FC_RUNS["s2_fc_ref_1_reveal_off"] = ("realistic", 1, 2, False)
+
+
+def _fc_forecast_blocks(da_seed: int, id_seed: int, reveal: bool) -> str:
+    """Return the appended DA (reveal flag) and ID (unchanged) forecast-error TOML tables."""
+    return (
+        "\n"
+        "[optimization.markets.dayahead.forecast_error]\n"
+        "enabled = true\n"
+        f"sigma_eur_per_mwh = {FC_SIGMA_DA}\n"
+        f"rho = {FC_RHO}\n"
+        f"seed = {da_seed}\n"
+        f"reveal_after_publication = {'true' if reveal else 'false'}\n"
+        f"publication_offset_minutes = {FC_PUBLICATION_OFFSET_MIN}\n"
+        "\n"
+        "[optimization.markets.intraday.forecast_error]\n"
+        "enabled = true\n"
+        f"sigma_eur_per_mwh = {FC_SIGMA_ID}\n"
+        f"rho = {FC_RHO}\n"
+        f"seed = {id_seed}\n"
+    )
 
 
 def _set_key(text: str, section: str, key: str, literal: str) -> str:
@@ -116,6 +185,15 @@ def _build_config(run_id: str, base_name: str, changes: dict, *, smoke: bool) ->
     return _HEADER + text
 
 
+def _build_fc_config(run_id: str, mode: str, da_seed: int, id_seed: int, reveal: bool, *, smoke: bool) -> str:
+    """Return the full TOML for a forecast-error gate-closure run (settings_s2 + fc blocks)."""
+    changes: dict[tuple[str, str], str] = {}
+    if mode != "realistic":  # settings_s2.toml is already "realistic"
+        changes[("optimization.trading", "mode")] = f'"{mode}"'
+    text = _build_config(run_id, "settings_s2.toml", changes, smoke=smoke)
+    return text + _fc_forecast_blocks(da_seed, id_seed, reveal)
+
+
 def generate() -> list[str]:
     """(Re)write configs/ and configs/smoke/ and return the sorted list of relative names."""
     CONFIGS_DIR.mkdir(parents=True, exist_ok=True)
@@ -133,6 +211,15 @@ def generate() -> list[str]:
         written.append(f"{run_id}.toml")
 
         smoke_body = _build_config(run_id, base_name, changes, smoke=True)
+        (SMOKE_DIR / f"{run_id}.toml").write_text(smoke_body, encoding="utf-8", newline="\n")
+        written.append(f"smoke/{run_id}.toml")
+
+    for run_id, (mode, da_seed, id_seed, reveal) in FC_RUNS.items():
+        body = _build_fc_config(run_id, mode, da_seed, id_seed, reveal, smoke=False)
+        (CONFIGS_DIR / f"{run_id}.toml").write_text(body, encoding="utf-8", newline="\n")
+        written.append(f"{run_id}.toml")
+
+        smoke_body = _build_fc_config(run_id, mode, da_seed, id_seed, reveal, smoke=True)
         (SMOKE_DIR / f"{run_id}.toml").write_text(smoke_body, encoding="utf-8", newline="\n")
         written.append(f"smoke/{run_id}.toml")
 
@@ -168,7 +255,9 @@ def main() -> int:
 
     names = generate()
     print(f"wrote {len(names)} configs -> {CONFIGS_DIR}")
-    for run_id, (base_name, _changes) in RUNS.items():
+    base_by_run = {rid: base for rid, (base, _c) in RUNS.items()}
+    base_by_run.update({rid: "settings_s2.toml" for rid in FC_RUNS})
+    for run_id, base_name in base_by_run.items():
         for sub, label in (
             ("", "full "),
             ("smoke/", "smoke"),
@@ -177,7 +266,7 @@ def main() -> int:
             Settings.from_toml(path)  # validate (no solve); raises on an invalid config
             diffs = _key_diff(base_name, path)
             print(
-                f"  [{label}] {run_id:<20} <- {base_name}: " + ("; ".join(diffs) if diffs else "(name only)")
+                f"  [{label}] {run_id:<24} <- {base_name}: " + ("; ".join(diffs) if diffs else "(name only)")
             )
     return 0
 

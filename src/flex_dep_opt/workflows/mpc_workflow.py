@@ -19,6 +19,7 @@ from flex_dep_opt.io.results import SimulationResult, make_run_dir, write_latest
 from flex_dep_opt.io.run_metadata import collect_run_metadata
 from flex_dep_opt.io.time import LOCAL_TIMEZONE
 from flex_dep_opt.market.fcr import fcr_gate_closure_timestamp
+from flex_dep_opt.market.forecast_error import reveal_published_prices
 from flex_dep_opt.market.trading import (
     build_market_activity_mask_for_time,
     gate_closure_timestamp,
@@ -174,6 +175,16 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
     fcr_frequency_data_full = inputs.fcr_frequency
     prices_by_market = inputs.prices
     forecast_prices_by_market = inputs.forecast_prices
+
+    # Day-ahead auction reveal: once a delivery interval's DA auction result is published
+    # (gate closure + offset), the MPC decides on the realized DA price for it instead of
+    # the perturbed forecast. The publication time comes from the DA auction calendar and is
+    # independent of trading.mode, so this also applies when trading.mode = "none". Off by
+    # default -> decision prices are unchanged.
+    da_fe_cfg = opt_cfg.markets.dayahead.forecast_error
+    da_reveal_enabled = bool(da_fe_cfg.reveal_after_publication)
+    da_publication_offset = pd.Timedelta(minutes=float(da_fe_cfg.publication_offset_minutes))
+
     imb_pos_full = inputs.imbalance_prices_pos
     imb_neg_full = inputs.imbalance_prices_neg
     full_index = inputs.index
@@ -373,6 +384,23 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
             # --------------------------------------------------------
             # DECISION prices: forecast where configured, realized otherwise.
             window_prices = {mk: forecast_prices_by_market[mk].loc[window_idx] for mk in prices_by_market}
+
+            # DA auction reveal: swap the perturbed forecast for the realized DA price on
+            # every delivery interval whose auction result is already published at current_time.
+            if da_reveal_enabled and "DA" in window_prices:
+                da_publication_times = pd.Series(
+                    [
+                        gate_closure_timestamp("DA", tau, opt_cfg) + da_publication_offset
+                        for tau in window_idx
+                    ],
+                    index=window_idx,
+                )
+                window_prices["DA"] = reveal_published_prices(
+                    forecast=window_prices["DA"],
+                    realized=prices_by_market["DA"].loc[window_idx],
+                    publication_times=da_publication_times,
+                    current_time=current_time,
+                )
 
             window_flexibility_bounds = (
                 align_and_validate_flexibility_bounds(

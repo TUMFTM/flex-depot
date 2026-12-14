@@ -3,7 +3,11 @@ import pandas as pd
 import pytest
 
 from flex_dep_opt.config.settings import ForecastErrorSettings, MarketDetail
-from flex_dep_opt.market.forecast_error import draw_ar1_shape, perturb_prices
+from flex_dep_opt.market.forecast_error import (
+    draw_ar1_shape,
+    perturb_prices,
+    reveal_published_prices,
+)
 
 _LONG_INDEX = pd.date_range("2026-01-01", periods=200_000, freq="15min", tz="UTC")
 
@@ -89,6 +93,41 @@ def test_negative_sigma_raises():
         perturb_prices(settlement, z, -1.0)
 
 
+def test_reveal_uses_realized_when_published_forecast_otherwise():
+    # Three delivery intervals; auction results published at 09:00, 10:00, 11:00.
+    idx = pd.date_range("2026-02-02 12:00", periods=3, freq="h", tz="UTC")
+    forecast = pd.Series([0.10, 0.11, 0.12], index=idx, name="price")
+    realized = pd.Series([0.20, 0.21, 0.22], index=idx, name="price")
+    publication_times = pd.Series(
+        pd.to_datetime(["2026-02-02 09:00", "2026-02-02 10:00", "2026-02-02 11:00"], utc=True),
+        index=idx,
+    )
+
+    # Decision at 10:00: intervals 0 and 1 are published (<=10:00), interval 2 is not.
+    current_time = pd.Timestamp("2026-02-02 10:00", tz="UTC")
+    decision = reveal_published_prices(forecast, realized, publication_times, current_time)
+
+    assert decision.loc[idx[0]] == 0.20  # published -> realized
+    assert decision.loc[idx[1]] == 0.21  # published (inclusive boundary) -> realized
+    assert decision.loc[idx[2]] == 0.12  # before publication -> perturbed forecast
+    assert decision.name == "price"
+
+
+def test_reveal_before_any_publication_is_identity():
+    idx = pd.date_range("2026-02-02 12:00", periods=3, freq="h", tz="UTC")
+    forecast = pd.Series([0.10, 0.11, 0.12], index=idx, name="price")
+    realized = pd.Series([0.20, 0.21, 0.22], index=idx, name="price")
+    publication_times = pd.Series(
+        pd.to_datetime(["2026-02-02 09:00", "2026-02-02 10:00", "2026-02-02 11:00"], utc=True),
+        index=idx,
+    )
+
+    # Decision before every publication -> the perturbed forecast is returned unchanged.
+    current_time = pd.Timestamp("2026-02-02 08:00", tz="UTC")
+    decision = reveal_published_prices(forecast, realized, publication_times, current_time)
+    pd.testing.assert_series_equal(decision, forecast)
+
+
 def test_settings_default_is_disabled():
     detail = MarketDetail(enabled=True, source="x.csv", fee_eur_per_kwh=0.008)
     assert detail.forecast_error.enabled is False
@@ -111,3 +150,32 @@ def test_settings_reject_invalid_values():
         ForecastErrorSettings(sigma_eur_per_mwh=-1.0)
     with pytest.raises(ValueError):
         ForecastErrorSettings(rho=1.0)
+
+
+def test_settings_reveal_defaults_and_parse():
+    fe = ForecastErrorSettings()
+    assert fe.reveal_after_publication is False
+    assert fe.publication_offset_minutes == 45.0
+
+    fe2 = ForecastErrorSettings(reveal_after_publication=True, publication_offset_minutes=30.0)
+    assert fe2.reveal_after_publication is True
+    assert fe2.publication_offset_minutes == 30.0
+
+
+def test_settings_reject_negative_publication_offset():
+    with pytest.raises(ValueError):
+        ForecastErrorSettings(publication_offset_minutes=-1.0)
+
+
+def test_reveal_on_intraday_market_is_rejected():
+    from flex_dep_opt.config.settings import Markets
+
+    da = MarketDetail(enabled=True, source="da.csv", fee_eur_per_kwh=0.0)
+    id_reveal = MarketDetail(
+        enabled=True,
+        source="id.csv",
+        fee_eur_per_kwh=0.0,
+        forecast_error={"enabled": True, "reveal_after_publication": True},
+    )
+    with pytest.raises(ValueError, match="day-ahead market only"):
+        Markets(dayahead=da, intraday=id_reveal)
