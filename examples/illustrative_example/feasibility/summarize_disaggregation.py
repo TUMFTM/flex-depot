@@ -42,27 +42,39 @@ def main() -> int:
         d = DISAGG / rid
         bv = d / "band_violations_month.csv"
         ds = d / "disagg_stats.csv"
-        row = {"run_id": rid, "status": "pending", "n_steps": "",
-               "contained_steps": "", "feasible_share_pct": "",
-               "energy_max_violation_kwh": "", "power_max_violation_kw": "",
-               "fcr_active_steps": "", "fallback_steps": "",
-               "explicit_lp_delta_max_kw": "", "verdict": "not yet run"}
+        row = {
+            "run_id": rid,
+            "status": "pending",
+            "n_steps": "",
+            "contained_steps": "",
+            "feasible_share_pct": "",
+            "energy_max_violation_kwh": "",
+            "power_max_violation_kw": "",
+            "fcr_active_steps": "",
+            "fallback_steps": "",
+            "explicit_lp_delta_max_kw": "",
+            "verdict": "not yet run",
+        }
         if bv.exists():
             b = pd.read_csv(bv).iloc[0]
             n = int(b["n_steps"])
             oob = int(b["energy_out_of_band_steps"]) + int(b["power_out_of_band_steps"])
             contained = n - oob if oob <= n else n  # steps clean on BOTH axes (upper bound on violations)
-            row.update({
-                "status": "done", "n_steps": n,
-                "contained_steps": contained,
-                "feasible_share_pct": round(100.0 * contained / n, 4) if n else "",
-                "energy_max_violation_kwh": float(b["energy_max_violation_kwh"]),
-                "power_max_violation_kw": float(b["power_max_violation_kw"]),
-                "fcr_active_steps": int(b["fcr_active_steps"]),
-                "fallback_steps": int(b["fallback_steps"]),
-                "verdict": "all steps in band -> fully disaggregable (Park et al. guarantee)"
-                           if oob == 0 else f"{oob} out-of-band step(s) -> inspect",
-            })
+            row.update(
+                {
+                    "status": "done",
+                    "n_steps": n,
+                    "contained_steps": contained,
+                    "feasible_share_pct": round(100.0 * contained / n, 4) if n else "",
+                    "energy_max_violation_kwh": float(b["energy_max_violation_kwh"]),
+                    "power_max_violation_kw": float(b["power_max_violation_kw"]),
+                    "fcr_active_steps": int(b["fcr_active_steps"]),
+                    "fallback_steps": int(b["fallback_steps"]),
+                    "verdict": "all steps in band -> fully disaggregable (Park et al. guarantee)"
+                    if oob == 0
+                    else f"{oob} out-of-band step(s) -> inspect",
+                }
+            )
         if ds.exists():
             s = pd.read_csv(ds)
             allrow = s[s["regime"] == "all"]
@@ -76,7 +88,11 @@ def main() -> int:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(OUT, index=False)
     print(f"wrote {OUT.relative_to(REPO)}")
-    print(df[["run_id", "status", "n_steps", "feasible_share_pct", "fallback_steps", "verdict"]].to_string(index=False))
+    print(
+        df[["run_id", "status", "n_steps", "feasible_share_pct", "fallback_steps", "verdict"]].to_string(
+            index=False
+        )
+    )
     pend = df[df.status == "pending"]["run_id"].tolist()
     if pend:
         print("\npending (run run_disaggregation_feasibility first):", ", ".join(pend))

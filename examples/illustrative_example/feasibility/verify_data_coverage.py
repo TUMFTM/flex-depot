@@ -27,7 +27,6 @@ Exit code 0 iff every file fully covers every run's required span with a clean a
 
 from __future__ import annotations
 
-import sys
 import tomllib
 from datetime import timedelta
 from pathlib import Path
@@ -42,8 +41,7 @@ LOOKAHEAD_H = 48  # max MPC horizon (da/id/fcr_price all 48 h) beyond the report
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]  # .../flex-depot
-CONFIGS = ["settings_s3_mar.toml", "settings_s4_mar.toml",
-           "settings_s3_apr.toml", "settings_s4_apr.toml"]
+CONFIGS = ["settings_s3_mar.toml", "settings_s4_mar.toml", "settings_s3_apr.toml", "settings_s4_apr.toml"]
 
 
 def _load_cfg(name: str) -> dict:
@@ -62,8 +60,9 @@ def _read_15min_utc(path: Path, time_col: str) -> pd.DatetimeIndex:
     return idx
 
 
-def _check_series(name: str, idx: pd.DatetimeIndex, span_start, span_end,
-                  step: pd.Timedelta) -> tuple[bool, str]:
+def _check_series(
+    name: str, idx: pd.DatetimeIndex, span_start, span_end, step: pd.Timedelta
+) -> tuple[bool, str]:
     """Check span coverage + uniqueness + monotonic + constant native step."""
     s = idx.sort_values()
     n = len(s)
@@ -79,9 +78,11 @@ def _check_series(name: str, idx: pd.DatetimeIndex, span_start, span_end,
     diffs = sub_u.to_series().diff().dropna()
     bad_steps = int((diffs != step).sum())
     ok = covers and dup == 0 and missing == 0 and bad_steps == 0
-    msg = (f"cover={'Y' if covers else 'N'} "
-           f"[{s.min()}..{s.max()}] span_pts={len(sub_u)} "
-           f"dups={dup} missing_in_span={missing} nonstd_steps={bad_steps}")
+    msg = (
+        f"cover={'Y' if covers else 'N'} "
+        f"[{s.min()}..{s.max()}] span_pts={len(sub_u)} "
+        f"dups={dup} missing_in_span={missing} nonstd_steps={bad_steps}"
+    )
     return ok, msg
 
 
@@ -94,8 +95,10 @@ def _check_fcr(path: Path, span_start_berlin, span_end_berlin) -> tuple[bool, st
     missing_days = [d for d in need_days if d not in per_day.index]
     short_days = [str(d) for d in need_days if d in per_day.index and per_day[d] < 6]
     ok = not missing_days and not short_days
-    msg = (f"cover=[{days.min()}..{days.max()}] products/day={sorted(per_day.unique())} "
-           f"missing_days={len(missing_days)} short_days={len(short_days)}")
+    msg = (
+        f"cover=[{days.min()}..{days.max()}] products/day={sorted(per_day.unique())} "
+        f"missing_days={len(missing_days)} short_days={len(short_days)}"
+    )
     return ok, msg
 
 

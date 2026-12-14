@@ -52,8 +52,8 @@ HEAD = "90846f8"
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 RES = REPO / "results" / "illustrative_example"
-RESULTS_FEAS = RES / "feasibility"          # all feasibility run outputs + derived tables live here
-RUNS_DIR = RESULTS_FEAS                      # new month runs: results/illustrative_example/feasibility/<run_id>/
+RESULTS_FEAS = RES / "feasibility"  # all feasibility run outputs + derived tables live here
+RUNS_DIR = RESULTS_FEAS  # new month runs: results/illustrative_example/feasibility/<run_id>/
 OUT = RESULTS_FEAS / "per_run_diagnostics.csv"
 
 _commit_cache: dict[str, str] = {}
@@ -64,15 +64,19 @@ def commit_status(c: str | None) -> str:
         return "unknown"
     key = c[:12]
     if key not in _commit_cache:
-        is_obj = subprocess.run(["git", "cat-file", "-t", c], cwd=REPO,
-                                capture_output=True, text=True).stdout.strip() == "commit"
+        is_obj = (
+            subprocess.run(
+                ["git", "cat-file", "-t", c], cwd=REPO, capture_output=True, text=True
+            ).stdout.strip()
+            == "commit"
+        )
         if not is_obj:
             _commit_cache[key] = f"OUTDATED/UNRESOLVABLE ({c[:8]} not in repo)"
         else:
-            anc = subprocess.run(["git", "merge-base", "--is-ancestor", c, "HEAD"],
-                                 cwd=REPO).returncode == 0
-            _commit_cache[key] = (f"current-lineage ({c[:8]})" if anc
-                                  else f"OUTDATED ({c[:8]} not ancestor of {HEAD})")
+            anc = subprocess.run(["git", "merge-base", "--is-ancestor", c, "HEAD"], cwd=REPO).returncode == 0
+            _commit_cache[key] = (
+                f"current-lineage ({c[:8]})" if anc else f"OUTDATED ({c[:8]} not ancestor of {HEAD})"
+            )
     return _commit_cache[key]
 
 
@@ -100,8 +104,8 @@ class RunRef:
     scenario: str
     solver: str
     window: str
-    run_dir: Path | None = None            # filesystem run dir (may not exist yet)
-    manifest_stem: str | None = None       # sensitivity: row in manifest.csv
+    run_dir: Path | None = None  # filesystem run dir (may not exist yet)
+    manifest_stem: str | None = None  # sensitivity: row in manifest.csv
     extra: dict = field(default_factory=dict)
 
 
@@ -116,7 +120,9 @@ def _dispatch_diag(dispatch: pd.DataFrame) -> dict:
         pass
 
     def col(name):
-        return dispatch[name].astype(float).fillna(0.0) if name in dispatch.columns else pd.Series(np.zeros(n))
+        return (
+            dispatch[name].astype(float).fillna(0.0) if name in dispatch.columns else pd.Series(np.zeros(n))
+        )
 
     clip = col("clip_lb_kwh").add(col("clip_ub_kwh"), fill_value=0.0)
     eslack = col("e_slack_up_kwh").add(col("e_slack_dn_kwh"), fill_value=0.0)
@@ -143,18 +149,38 @@ def _dispatch_diag(dispatch: pd.DataFrame) -> dict:
 
 
 def _empty_metrics() -> dict:
-    keys = ["n_reporting_steps", "pass2_steps", "pass2_pct", "pass2_longest_streak",
-            "imb_import_kwh", "imb_export_kwh", "imb_cost_eur",
-            "eslack_steps", "eslack_sum_kwh", "eslack_max_kwh",
-            "clip_events", "clip_sum_kwh", "clip_max_kwh",
-            "runtime_total_s", "runtime_median_s", "runtime_p95_s", "runtime_max_s"]
+    keys = [
+        "n_reporting_steps",
+        "pass2_steps",
+        "pass2_pct",
+        "pass2_longest_streak",
+        "imb_import_kwh",
+        "imb_export_kwh",
+        "imb_cost_eur",
+        "eslack_steps",
+        "eslack_sum_kwh",
+        "eslack_max_kwh",
+        "clip_events",
+        "clip_sum_kwh",
+        "clip_max_kwh",
+        "runtime_total_s",
+        "runtime_median_s",
+        "runtime_p95_s",
+        "runtime_max_s",
+    ]
     return {k: "" for k in keys}
 
 
 def extract_rundir(ref: RunRef) -> dict:
     rd = ref.run_dir
-    row = {"status": "", "abort_step": "", "abort_time": "", "abort_reason": "",
-           "code_version": "", **_empty_metrics()}
+    row = {
+        "status": "",
+        "abort_step": "",
+        "abort_time": "",
+        "abort_reason": "",
+        "code_version": "",
+        **_empty_metrics(),
+    }
     if rd is None or not rd.exists():
         row["status"] = "pending"
         return row
@@ -193,7 +219,11 @@ def extract_rundir(ref: RunRef) -> dict:
     if step_p.exists():
         sd = pd.read_csv(step_p)
         rep = sd[~sd["is_warmup"].astype(bool)] if "is_warmup" in sd.columns else sd
-        p2 = rep["pass2_invoked"].astype(bool).to_numpy() if "pass2_invoked" in rep.columns else np.zeros(len(rep), bool)
+        p2 = (
+            rep["pass2_invoked"].astype(bool).to_numpy()
+            if "pass2_invoked" in rep.columns
+            else np.zeros(len(rep), bool)
+        )
         row["pass2_steps"] = int(p2.sum())
         row["pass2_pct"] = round(100.0 * p2.sum() / len(rep), 4) if len(rep) else 0.0
         row["pass2_longest_streak"] = longest_true_streak(p2)
@@ -223,7 +253,9 @@ def extract_rundir(ref: RunRef) -> dict:
             row["abort_time"] = str(pd.to_datetime(dispatch["time"]).iloc[-1])
         except Exception:
             pass
-        row["abort_reason"] = f"dispatch has {n}/{expected} reporting steps (infeasible/timeout/error - see run log)"
+        row["abort_reason"] = (
+            f"dispatch has {n}/{expected} reporting steps (infeasible/timeout/error - see run log)"
+        )
     elif not step_ok:
         row["status"] = "incomplete_diagnostics"
         row["abort_reason"] = "no step_diagnostics.csv (per-step timing & PASS2 streak unavailable)"
@@ -235,9 +267,14 @@ def extract_rundir(ref: RunRef) -> dict:
 
 
 def extract_manifest(ref: RunRef, manifest: pd.DataFrame) -> dict:
-    row = {"status": "incomplete_diagnostics", "abort_step": "", "abort_time": "",
-           "abort_reason": "sensitivity per-run dir not retained; manifest-level diagnostics only",
-           "code_version": "unknown (batch per-run metadata deleted)", **_empty_metrics()}
+    row = {
+        "status": "incomplete_diagnostics",
+        "abort_step": "",
+        "abort_time": "",
+        "abort_reason": "sensitivity per-run dir not retained; manifest-level diagnostics only",
+        "code_version": "unknown (batch per-run metadata deleted)",
+        **_empty_metrics(),
+    }
     m = manifest[manifest["config"].map(lambda p: Path(str(p)).stem) == ref.manifest_stem]
     if m.empty:
         row["status"] = "pending"
@@ -260,49 +297,104 @@ def extract_manifest(ref: RunRef, manifest: pd.DataFrame) -> dict:
 
 def discover() -> list[RunRef]:
     refs: list[RunRef] = []
-    scen_markets = {"s1": "DA", "s2": "DA+ID", "s3": "DA+ID+FCR", "s4": "DA+ID+FCR"}
     # base + uni (Feb)
     for s in ["s1", "s2", "s3", "s4"]:
-        refs.append(RunRef(f"base_{s}", "Fleet config: bidirectional (Feb)", "scenario", s.upper(),
-                           s.upper(), "highs", "Feb 2026", run_dir=RES / s))
+        refs.append(
+            RunRef(
+                f"base_{s}",
+                "Fleet config: bidirectional (Feb)",
+                "scenario",
+                s.upper(),
+                s.upper(),
+                "highs",
+                "Feb 2026",
+                run_dir=RES / s,
+            )
+        )
     for s in ["s1", "s2", "s3", "s4"]:
-        refs.append(RunRef(f"uni_{s}", "Fleet config: unidirectional (Feb)", "scenario", s.upper() + "_uni",
-                           s.upper(), "highs", "Feb 2026", run_dir=RES / f"{s}_uni"))
+        refs.append(
+            RunRef(
+                f"uni_{s}",
+                "Fleet config: unidirectional (Feb)",
+                "scenario",
+                s.upper() + "_uni",
+                s.upper(),
+                "highs",
+                "Feb 2026",
+                run_dir=RES / f"{s}_uni",
+            )
+        )
     # NEW month runs
     for mo, lab in [("mar", "Mar 2026"), ("apr", "Apr 2026")]:
         for s in ["s3", "s4"]:
             rid = f"feasibility_{s}_{mo}"
-            refs.append(RunRef(rid, "Market period (new)", "month", lab, s.upper(), "highs", lab,
-                               run_dir=RUNS_DIR / rid))
+            refs.append(
+                RunRef(
+                    rid, "Market period (new)", "month", lab, s.upper(), "highs", lab, run_dir=RUNS_DIR / rid
+                )
+            )
     # horizon sweep
     hz = RES / "computational_requirements" / "horizon_sweep"
     for d in sorted(hz.glob("s*_H*_*_r0")):
         sc, H, solver = d.name.split("_")[:3]
-        refs.append(RunRef(f"hz_{d.name}", "MPC horizon", "horizon_h", H.replace("H", ""),
-                           sc.upper(), solver, "quickstart 8d", run_dir=d))
+        refs.append(
+            RunRef(
+                f"hz_{d.name}",
+                "MPC horizon",
+                "horizon_h",
+                H.replace("H", ""),
+                sc.upper(),
+                solver,
+                "quickstart 8d",
+                run_dir=d,
+            )
+        )
     # flexibility scaling
     fx = RES / "computational_requirements" / "flexibility_scaling"
     for d in sorted(fx.glob("k*_*_r0")):
         g, solver = d.name.split("_")[:2]
-        refs.append(RunRef(f"flex_{d.name}", "Flexibility scale gamma", "gamma", g.replace("k", ""),
-                           "S3", solver, "quickstart 6d", run_dir=d))
+        refs.append(
+            RunRef(
+                f"flex_{d.name}",
+                "Flexibility scale gamma",
+                "gamma",
+                g.replace("k", ""),
+                "S3",
+                solver,
+                "quickstart 6d",
+                run_dir=d,
+            )
+        )
     # detail 4-day
-    refs.append(RunRef("detail_4day", "4-day detail quickstart", "window", "4-day",
-                       "S3", "highs", "quickstart 4d", run_dir=RES / "detail_4day"))
+    refs.append(
+        RunRef(
+            "detail_4day",
+            "4-day detail quickstart",
+            "window",
+            "4-day",
+            "S3",
+            "highs",
+            "quickstart 4d",
+            run_dir=RES / "detail_4day",
+        )
+    )
     # sensitivity (manifest)
     man_p = RES / "sensitivity" / "manifest.csv"
     if man_p.exists():
         man = pd.read_csv(man_p)
-        fam = {"eta": "Efficiency eta", "ccyc": "Cycling cost c_cyc",
-               "kda": "Forecast-error k_DA", "kid": "Forecast-error k_ID"}
+        fam = {
+            "eta": "Efficiency eta",
+            "ccyc": "Cycling cost c_cyc",
+            "kda": "Forecast-error k_DA",
+            "kid": "Forecast-error k_ID",
+        }
         for stem in man["config"].map(lambda p: Path(str(p)).stem):
             f = stem.split("_")[0]
             if f in ("base", "default"):
                 dim = "Sensitivity baseline (=S3)"
             else:
                 dim = fam.get(f, f)
-            refs.append(RunRef(f"sens_{stem}", dim, f, stem, "S3", "highs", "Feb 2026",
-                               manifest_stem=stem))
+            refs.append(RunRef(f"sens_{stem}", dim, f, stem, "S3", "highs", "Feb 2026", manifest_stem=stem))
     return refs
 
 
@@ -312,9 +404,15 @@ def main() -> int:
     manifest = pd.read_csv(man_p) if man_p.exists() else pd.DataFrame()
     rows = []
     for ref in refs:
-        base = {"run_id": ref.run_id, "category": ref.category, "varied_dim": ref.varied_dim,
-                "varied_value": ref.varied_value, "scenario": ref.scenario,
-                "window": ref.window, "solver": ref.solver}
+        base = {
+            "run_id": ref.run_id,
+            "category": ref.category,
+            "varied_dim": ref.varied_dim,
+            "varied_value": ref.varied_value,
+            "scenario": ref.scenario,
+            "window": ref.window,
+            "solver": ref.solver,
+        }
         if ref.manifest_stem is not None:
             m = extract_manifest(ref, manifest)
         else:
@@ -331,9 +429,23 @@ def main() -> int:
     if len(done):
         with pd.option_context("display.width", 200, "display.max_columns", 40):
             print("\ncompleted runs (key diagnostics):")
-            print(done[["run_id", "scenario", "solver", "n_reporting_steps", "pass2_pct",
-                        "pass2_longest_streak", "eslack_steps", "clip_events",
-                        "imb_import_kwh", "imb_export_kwh", "runtime_median_s"]].to_string(index=False))
+            print(
+                done[
+                    [
+                        "run_id",
+                        "scenario",
+                        "solver",
+                        "n_reporting_steps",
+                        "pass2_pct",
+                        "pass2_longest_streak",
+                        "eslack_steps",
+                        "clip_events",
+                        "imb_import_kwh",
+                        "imb_export_kwh",
+                        "runtime_median_s",
+                    ]
+                ].to_string(index=False)
+            )
     pend = df[df["status"] == "pending"]["run_id"].tolist()
     if pend:
         print("\npending (not yet run):", ", ".join(pend))

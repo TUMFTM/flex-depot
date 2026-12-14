@@ -55,22 +55,78 @@ FINISHED = {"completed", "incomplete_diagnostics"}  # ran to completion (diagnos
 # group -> (label, values, window, scenarios, solver, run_id predicate, full_diag?)
 def _groups():
     return [
-        ("Market period",            "Mar, Apr 2026",        "1 month", "S3, S4",
-         "HiGHS", lambda r: r.startswith("feasibility_s"), True),
-        ("Fleet config. (unidir.)",  "S1--S4",               "Feb 2026 (1 month)", "S1--S4",
-         "HiGHS", lambda r: r.startswith("uni_s"), True),
-        ("Flexibility scale $\\gamma$", "1, 2, 5, 10",        "quickstart 6 d", "S3",
-         "HiGHS, Gurobi", lambda r: r.startswith("flex_k"), True),
-        ("MPC horizon [h]",          "40, 48, 72, 96",       "quickstart 8 d", "S2, S3",
-         "HiGHS, Gurobi", lambda r: r.startswith("hz_"), True),
-        ("Efficiency $\\eta$",       "0.90--1.00",           "Feb 2026 (1 month)", "S3",
-         "HiGHS", lambda r: r.startswith("sens_eta_"), False),
-        ("Cycling cost $c_{cyc}$ [EUR/kWh]", "0.00--0.10",   "Feb 2026 (1 month)", "S3",
-         "HiGHS", lambda r: r.startswith("sens_ccyc_"), False),
-        ("Forecast error $k_{DA}$",  "0.2, 0.4, 0.6, 1.0 ($\\times$3 seeds)", "Feb 2026 (1 month)", "S3",
-         "HiGHS", lambda r: r.startswith("sens_kda_"), False),
-        ("Forecast error $k_{ID}$",  "0.2, 0.4, 0.6, 1.0 ($\\times$3 seeds)", "Feb 2026 (1 month)", "S3",
-         "HiGHS", lambda r: r.startswith("sens_kid_"), False),
+        (
+            "Market period",
+            "Mar, Apr 2026",
+            "1 month",
+            "S3, S4",
+            "HiGHS",
+            lambda r: r.startswith("feasibility_s"),
+            True,
+        ),
+        (
+            "Fleet config. (unidir.)",
+            "S1--S4",
+            "Feb 2026 (1 month)",
+            "S1--S4",
+            "HiGHS",
+            lambda r: r.startswith("uni_s"),
+            True,
+        ),
+        (
+            "Flexibility scale $\\gamma$",
+            "1, 2, 5, 10",
+            "quickstart 6 d",
+            "S3",
+            "HiGHS, Gurobi",
+            lambda r: r.startswith("flex_k"),
+            True,
+        ),
+        (
+            "MPC horizon [h]",
+            "40, 48, 72, 96",
+            "quickstart 8 d",
+            "S2, S3",
+            "HiGHS, Gurobi",
+            lambda r: r.startswith("hz_"),
+            True,
+        ),
+        (
+            "Efficiency $\\eta$",
+            "0.90--1.00",
+            "Feb 2026 (1 month)",
+            "S3",
+            "HiGHS",
+            lambda r: r.startswith("sens_eta_"),
+            False,
+        ),
+        (
+            "Cycling cost $c_{cyc}$ [EUR/kWh]",
+            "0.00--0.10",
+            "Feb 2026 (1 month)",
+            "S3",
+            "HiGHS",
+            lambda r: r.startswith("sens_ccyc_"),
+            False,
+        ),
+        (
+            "Forecast error $k_{DA}$",
+            "0.2, 0.4, 0.6, 1.0 ($\\times$3 seeds)",
+            "Feb 2026 (1 month)",
+            "S3",
+            "HiGHS",
+            lambda r: r.startswith("sens_kda_"),
+            False,
+        ),
+        (
+            "Forecast error $k_{ID}$",
+            "0.2, 0.4, 0.6, 1.0 ($\\times$3 seeds)",
+            "Feb 2026 (1 month)",
+            "S3",
+            "HiGHS",
+            lambda r: r.startswith("sens_kid_"),
+            False,
+        ),
     ]
 
 
@@ -121,25 +177,51 @@ def build(df: pd.DataFrame) -> pd.DataFrame:
         if not full:
             notes.append("manifest-only diagnostics")
 
-        rows.append({
-            "Varied dimension": label, "Values": values, "Window": window,
-            "Scenario(s)": scen, "Solver": solver, "Runs": n, "Completed": completed,
-            "Max. PASS2 steps [%]": max_pass2, "Max. imbalance [kWh]": max_imb,
-            "Band slack (runs>0 / max kWh)": band, "Clipping (runs>0 / max kWh)": clip,
-            "Median time per step [s]": median_t, "notes": "; ".join(notes),
-        })
+        rows.append(
+            {
+                "Varied dimension": label,
+                "Values": values,
+                "Window": window,
+                "Scenario(s)": scen,
+                "Solver": solver,
+                "Runs": n,
+                "Completed": completed,
+                "Max. PASS2 steps [%]": max_pass2,
+                "Max. imbalance [kWh]": max_imb,
+                "Band slack (runs>0 / max kWh)": band,
+                "Clipping (runs>0 / max kWh)": clip,
+                "Median time per step [s]": median_t,
+                "notes": "; ".join(notes),
+            }
+        )
     return pd.DataFrame(rows)
 
 
 def to_tex(tab: pd.DataFrame) -> str:
-    cols = ["Varied dimension", "Values", "Window", "Scenario(s)", "Solver", "Runs",
-            "Completed", "Max. PASS2 steps [%]", "Max. imbalance [kWh]",
-            "Band slack (runs>0 / max kWh)", "Clipping (runs>0 / max kWh)",
-            "Median time per step [s]"]
+    cols = [
+        "Varied dimension",
+        "Values",
+        "Window",
+        "Scenario(s)",
+        "Solver",
+        "Runs",
+        "Completed",
+        "Max. PASS2 steps [%]",
+        "Max. imbalance [kWh]",
+        "Band slack (runs>0 / max kWh)",
+        "Clipping (runs>0 / max kWh)",
+        "Median time per step [s]",
+    ]
     hdr = {
-        "Varied dimension": "Varied dimension", "Values": "Values", "Window": "Window",
-        "Scenario(s)": "Scenario(s)", "Solver": "Solver", "Runs": "Runs", "Completed": "Compl.",
-        "Max. PASS2 steps [%]": "Max.\\ PASS2 [\\%]", "Max. imbalance [kWh]": "Max.\\ imb.\\ [kWh]",
+        "Varied dimension": "Varied dimension",
+        "Values": "Values",
+        "Window": "Window",
+        "Scenario(s)": "Scenario(s)",
+        "Solver": "Solver",
+        "Runs": "Runs",
+        "Completed": "Compl.",
+        "Max. PASS2 steps [%]": "Max.\\ PASS2 [\\%]",
+        "Max. imbalance [kWh]": "Max.\\ imb.\\ [kWh]",
         "Band slack (runs>0 / max kWh)": "Band slack ($n_{>0}$/max kWh)",
         "Clipping (runs>0 / max kWh)": "Clipping ($n_{>0}$/max kWh)",
         "Median time per step [s]": "Med.\\ time/step [s]",
@@ -152,17 +234,22 @@ def to_tex(tab: pd.DataFrame) -> str:
 
     lines = [
         "% Auto-generated by build_reliability_table.py -- do not edit by hand.",
-        "\\begin{table}[htbp]", "\\centering", "\\small",
+        "\\begin{table}[htbp]",
+        "\\centering",
+        "\\small",
         "\\caption{Reliability and admissibility diagnostics across all simulation "
         "configurations and the two additional market periods (March and April 2026).}",
         "\\label{tab:reliability}",
-        "\\begin{tabular}{llllrrrrrlll}", "\\toprule",
-        " & ".join(hdr[c] for c in cols) + " \\\\", "\\midrule",
+        "\\begin{tabular}{llllrrrrrlll}",
+        "\\toprule",
+        " & ".join(hdr[c] for c in cols) + " \\\\",
+        "\\midrule",
     ]
     for _, r in tab.iterrows():
         lines.append(" & ".join(esc(r[c]) for c in cols) + " \\\\")
     lines += [
-        "\\bottomrule", "\\end{tabular}",
+        "\\bottomrule",
+        "\\end{tabular}",
         "\\\\[2pt]\\footnotesize $^{\\dagger}$ Sensitivity batch retained only the "
         "aggregate manifest (PASS2 fraction); per-step imbalance/slack/clipping/timing "
         "were not stored. Re-run for full diagnostics (see RUN\\_PLAN.md).",

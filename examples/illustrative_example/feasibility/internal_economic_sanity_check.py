@@ -31,13 +31,18 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 RESULTS_FEAS = REPO / "results" / "illustrative_example" / "feasibility"
-RUNS = RESULTS_FEAS                           # run dirs: results/illustrative_example/feasibility/<run_id>/
+RUNS = RESULTS_FEAS  # run dirs: results/illustrative_example/feasibility/<run_id>/
 OUT = RESULTS_FEAS / "internal_economic_sanity_check.csv"
 RUN_IDS = ["feasibility_s3_mar", "feasibility_s4_mar", "feasibility_s3_apr", "feasibility_s4_apr"]
 
-FIELDS = ["gross_profit_eur", "ref_gross_profit_eur", "total_potential_gross_profit_delta_eur",
-          "profit_after_grid_fees_eur", "reference_profit_after_grid_fees_eur",
-          "total_potential_after_grid_fees_eur"]
+FIELDS = [
+    "gross_profit_eur",
+    "ref_gross_profit_eur",
+    "total_potential_gross_profit_delta_eur",
+    "profit_after_grid_fees_eur",
+    "reference_profit_after_grid_fees_eur",
+    "total_potential_after_grid_fees_eur",
+]
 
 
 def main() -> int:
@@ -60,7 +65,9 @@ def main() -> int:
     df = pd.DataFrame(rows)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
-        f.write("# INTERNAL plausibility cross-check -- not part of the reliability table (no economics there).\n")
+        f.write(
+            "# INTERNAL plausibility cross-check -- not part of the reliability table (no economics there).\n"
+        )
         df.to_csv(f, index=False)
     print(f"wrote {OUT.relative_to(REPO)}  (INTERNAL -- not for the table)")
     print(df.to_string(index=False))
