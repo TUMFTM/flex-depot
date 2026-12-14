@@ -47,7 +47,7 @@ preferred-citation:
       given-names: "Philipp"
     - family-names: "Lienkamp"
       given-names: "Markus"
-  title: "FLEX-DEPOT: An open-source framework for multi-market flexibility commercialization of a logistics depot incorporating electric trucks"
+  title: "FLEX-DEPOT: An open-source framework for simulating the multi-market commercialization of aggregated battery-electric truck depot flexibility"
   journal: "Energy Informatics"
   year: 2026
-  status: submitted
+  status: under review

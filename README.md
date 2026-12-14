@@ -44,8 +44,8 @@ The full license text can be found in the LICENSE file in the root directory of 
 Notable changes for each release are documented in [`CHANGELOG.md`](CHANGELOG.md). Each tagged version is archived on [Zenodo](https://doi.org/10.5281/zenodo.21529546).
 
 ## Related Publications
-Brödel, M., Würth, A.S., Park, W.-H., Rosner, P., Lienkamp, M.: "FLEX-DEPOT: An open-source framework for multi-market flexibility commercialization of a logistics depot incorporating electric trucks." <br>
-Submitted to Energy Informatics (2026)
+Brödel, M., Würth, A.S., Park, W.-H., Rosner, P., Lienkamp, M.: "FLEX-DEPOT: An open-source framework for simulating the multi-market commercialization of aggregated battery-electric truck depot flexibility." <br>
+Under review at Energy Informatics (2026)
 
 Park, W.-H., Brödel, M., Rosner, P., Kim, Y.-S.: "Scalable EV Flexibility Aggregation with Guaranteed Disaggregation via Fast Projection onto Reachable Sets: Application to Real Truck Fleet Data" <br>
 Manuscript in revision at eTransportation, Elsevier (2026), preprint available at SSRN: https://ssrn.com/abstract=7684865 or http://dx.doi.org/10.2139/ssrn.7684865
