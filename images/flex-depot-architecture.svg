@@ -6,11 +6,11 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-07-20T13:17:51.104646</dc:date>
+    <dc:date>2026-12-15T15:43:15.774693</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
-      <dc:title>Matplotlib v3.10.8, https://matplotlib.org/</dc:title>
+      <dc:title>Matplotlib v3.10.0, https://matplotlib.org/</dc:title>
      </cc:Agent>
     </dc:creator>
    </cc:Work>
@@ -194,22 +194,30 @@ z
 " style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
   </g>
   <g id="patch_20">
-   <path d="M 51.951796 124.656378 
-L 90.268163 124.656378 
-L 90.268163 109.065827 
-L 51.951796 109.065827 
+   <path d="M 30.639281 124.656378 
+L 68.955649 124.656378 
+L 68.955649 109.065827 
+L 30.639281 109.065827 
 z
 " style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
   </g>
   <g id="patch_21">
-   <path d="M 94.576825 124.656378 
-L 136.193086 124.656378 
-L 136.193086 109.065827 
-L 94.576825 109.065827 
+   <path d="M 73.26431 124.656378 
+L 111.580678 124.656378 
+L 111.580678 109.065827 
+L 73.26431 109.065827 
 z
 " style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
   </g>
   <g id="patch_22">
+   <path d="M 115.889339 124.656378 
+L 157.505601 124.656378 
+L 157.505601 109.065827 
+L 115.889339 109.065827 
+z
+" style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
+  </g>
+  <g id="patch_23">
    <path d="M 48.352711 144.498898 
 L 80.667672 144.498898 
 L 80.667672 128.908346 
@@ -217,7 +225,7 @@ L 48.352711 128.908346
 z
 " style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
   </g>
-  <g id="patch_23">
+  <g id="patch_24">
    <path d="M 84.976334 144.498898 
 L 139.79217 144.498898 
 L 139.79217 128.908346 
@@ -225,7 +233,7 @@ L 84.976334 128.908346
 z
 " style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
   </g>
-  <g id="patch_24">
+  <g id="patch_25">
    <path d="M 240.233473 124.656378 
 L 298.349204 124.656378 
 L 298.349204 109.065827 
@@ -233,7 +241,7 @@ L 240.233473 109.065827
 z
 " style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
   </g>
-  <g id="patch_25">
+  <g id="patch_26">
    <path d="M 222.084057 144.498898 
 L 316.49862 144.498898 
 L 316.49862 128.908346 
@@ -241,7 +249,7 @@ L 222.084057 128.908346
 z
 " style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
   </g>
-  <g id="patch_26">
+  <g id="patch_27">
    <path d="M 404.039538 124.656378 
 L 445.655799 124.656378 
 L 445.655799 109.065827 
@@ -249,7 +257,7 @@ L 404.039538 109.065827
 z
 " style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
   </g>
-  <g id="patch_27">
+  <g id="patch_28">
    <path d="M 449.964461 124.656378 
 L 484.980935 124.656378 
 L 484.980935 109.065827 
@@ -257,7 +265,7 @@ L 449.964461 109.065827
 z
 " style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
   </g>
-  <g id="patch_28">
+  <g id="patch_29">
    <path d="M 398.952902 144.498898 
 L 490.067571 144.498898 
 L 490.067571 128.908346 
@@ -265,43 +273,67 @@ L 398.952902 128.908346
 z
 " style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
   </g>
-  <g id="patch_29">
-   <path d="M 56.901636 218.199685 
-L 91.91811 218.199685 
-L 91.91811 200.341417 
-L 56.901636 200.341417 
-z
-" style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
-  </g>
   <g id="patch_30">
-   <path d="M 96.226772 218.199685 
-L 131.243245 218.199685 
-L 131.243245 200.341417 
-L 96.226772 200.341417 
+   <path d="M 56.901636 206.07874 
+L 91.91811 206.07874 
+L 91.91811 194.740157 
+L 56.901636 194.740157 
 z
 " style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
   </g>
   <g id="patch_31">
-   <path d="M 251.783102 218.199685 
-L 286.799575 218.199685 
-L 286.799575 200.341417 
-L 251.783102 200.341417 
+   <path d="M 96.226772 206.07874 
+L 131.243245 206.07874 
+L 131.243245 194.740157 
+L 96.226772 194.740157 
 z
 " style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
   </g>
   <g id="patch_32">
-   <path d="M 405.390294 218.199685 
-L 447.006556 218.199685 
-L 447.006556 200.341417 
-L 405.390294 200.341417 
+   <path d="M 68.314469 221.102362 
+L 119.830412 221.102362 
+L 119.830412 209.76378 
+L 68.314469 209.76378 
 z
 " style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
   </g>
   <g id="patch_33">
-   <path d="M 451.315217 218.199685 
-L 483.630178 218.199685 
-L 483.630178 200.341417 
-L 451.315217 200.341417 
+   <path d="M 251.783102 213.590551 
+L 286.799575 213.590551 
+L 286.799575 202.251969 
+L 251.783102 202.251969 
+z
+" style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
+  </g>
+  <g id="patch_34">
+   <path d="M 405.390294 206.07874 
+L 447.006556 206.07874 
+L 447.006556 194.740157 
+L 405.390294 194.740157 
+z
+" style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
+  </g>
+  <g id="patch_35">
+   <path d="M 451.315217 206.07874 
+L 483.630178 206.07874 
+L 483.630178 194.740157 
+L 451.315217 194.740157 
+z
+" style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
+  </g>
+  <g id="patch_36">
+   <path d="M 385.890122 221.102362 
+L 450.60564 221.102362 
+L 450.60564 209.76378 
+L 385.890122 209.76378 
+z
+" style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
+  </g>
+  <g id="patch_37">
+   <path d="M 454.914302 221.102362 
+L 503.130351 221.102362 
+L 503.130351 209.76378 
+L 454.914302 209.76378 
 z
 " style="fill: #ffffff; stroke-dasharray: 2.25,1.125; stroke-dashoffset: 0; stroke: #444444; stroke-width: 0.45; stroke-linejoin: miter"/>
   </g>
@@ -363,48 +395,60 @@ L 108.255118 46.017638
    <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="269.667526" y="46.374462" transform="rotate(-0 269.667526 46.374462)">settings.toml</text>
   </g>
   <g id="text_10">
-   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="71.10998" y="118.393368" transform="rotate(-0 71.10998 118.393368)">prices.py</text>
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="49.797465" y="118.393368" transform="rotate(-0 49.797465 118.393368)">inputs.py</text>
   </g>
   <g id="text_11">
-   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="115.384955" y="118.393368" transform="rotate(-0 115.384955 118.393368)">results.py</text>
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="92.422494" y="118.393368" transform="rotate(-0 92.422494 118.393368)">prices.py</text>
   </g>
   <g id="text_12">
-   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="64.510192" y="138.235888" transform="rotate(-0 64.510192 138.235888)">time.py</text>
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="136.69747" y="118.393368" transform="rotate(-0 136.69747 118.393368)">results.py</text>
   </g>
   <g id="text_13">
-   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="112.384252" y="138.235888" transform="rotate(-0 112.384252 138.235888)">flexibility.py</text>
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="64.510192" y="138.235888" transform="rotate(-0 64.510192 138.235888)">time.py</text>
   </g>
   <g id="text_14">
-   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="269.291339" y="118.316884" transform="rotate(-0 269.291339 118.316884)">mpc_workflow.py</text>
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="112.384252" y="138.235888" transform="rotate(-0 112.384252 138.235888)">flexibility.py</text>
   </g>
   <g id="text_15">
-   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="269.291339" y="138.159403" transform="rotate(-0 269.291339 138.159403)">postprocessing_workflow.py</text>
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="269.291339" y="118.316884" transform="rotate(-0 269.291339 118.316884)">mpc_workflow.py</text>
   </g>
   <g id="text_16">
-   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="424.847669" y="118.393368" transform="rotate(-0 424.847669 118.393368)">metrics.py</text>
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="269.291339" y="138.159403" transform="rotate(-0 269.291339 138.159403)">postprocessing_workflow.py</text>
   </g>
   <g id="text_17">
-   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="467.472698" y="118.393368" transform="rotate(-0 467.472698 118.393368)">plots.py</text>
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="424.847669" y="118.393368" transform="rotate(-0 424.847669 118.393368)">metrics.py</text>
   </g>
   <g id="text_18">
-   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="444.510236" y="138.144794" transform="rotate(-0 444.510236 138.144794)">reference_energy_costs.py</text>
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="467.472698" y="118.393368" transform="rotate(-0 467.472698 118.393368)">plots.py</text>
   </g>
   <g id="text_19">
-   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="74.409873" y="210.802817" transform="rotate(-0 74.409873 210.802817)">model.py</text>
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="444.510236" y="138.144794" transform="rotate(-0 444.510236 138.144794)">reference_energy_costs.py</text>
   </g>
   <g id="text_20">
-   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="113.735009" y="210.802817" transform="rotate(-0 113.735009 210.802817)">solve.py</text>
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="74.409873" y="201.941714" transform="rotate(-0 74.409873 201.941714)">model.py</text>
   </g>
   <g id="text_21">
-   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="269.291339" y="210.802817" transform="rotate(-0 269.291339 210.802817)">depot.py</text>
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="113.735009" y="201.941714" transform="rotate(-0 113.735009 201.941714)">solve.py</text>
   </g>
   <g id="text_22">
-   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="426.198425" y="210.769301" transform="rotate(-0 426.198425 210.769301)">trading.py</text>
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="94.072441" y="216.874243" transform="rotate(-0 94.072441 216.874243)">net_tariff.py</text>
   </g>
   <g id="text_23">
-   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="467.472698" y="210.802817" transform="rotate(-0 467.472698 210.802817)">fcr.py</text>
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="269.291339" y="209.453525" transform="rotate(-0 269.291339 209.453525)">depot.py</text>
   </g>
-  <g id="patch_34">
+  <g id="text_24">
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="426.198425" y="201.908199" transform="rotate(-0 426.198425 201.908199)">trading.py</text>
+  </g>
+  <g id="text_25">
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="467.472698" y="201.941714" transform="rotate(-0 467.472698 201.941714)">fcr.py</text>
+  </g>
+  <g id="text_26">
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="418.247881" y="216.874243" transform="rotate(-0 418.247881 216.874243)">forecast_error.py</text>
+  </g>
+  <g id="text_27">
+   <text style="font-size: 5.5px; font-family: 'DejaVu Sans Mono', 'Bitstream Vera Sans Mono', 'Computer Modern Typewriter', 'Andale Mono', 'Nimbus Mono L', 'Courier New', 'Courier', 'Fixed', 'Terminal', monospace; text-anchor: middle; fill: #444444" x="479.022326" y="216.874243" transform="rotate(-0 479.022326 216.874243)">grid_fees.py</text>
+  </g>
+  <g id="patch_38">
    <path d="M 38.777953 31.016693 
 C 42.920133 31.016693 46.893218 30.66545 49.822181 30.040321 
 C 52.751145 29.415192 54.39685 28.567216 54.39685 27.68315 
@@ -546,7 +590,7 @@ L 54.346203 46.285877
 L 54.39685 46.017638 
 " style="fill: none; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
   </g>
-  <g id="patch_35">
+  <g id="patch_39">
    <path d="M 92.63622 31.016693 
 C 96.778401 31.016693 100.751485 30.66545 103.680449 30.040321 
 C 106.609413 29.415192 108.255118 28.567216 108.255118 27.68315 
@@ -688,10 +732,10 @@ L 108.204471 46.285877
 L 108.255118 46.017638 
 " style="fill: none; stroke: #1a1a1a; stroke-width: 0.6; stroke-linecap: round"/>
   </g>
-  <g id="text_24">
+  <g id="text_28">
    <text style="font-size: 6.5px; font-family: 'Times New Roman', 'Times', 'STIXGeneral', 'DejaVu Serif', serif; text-anchor: middle; fill: #1a1a1a" x="38.777953" y="57.418216" transform="rotate(-0 38.777953 57.418216)">data</text>
   </g>
-  <g id="text_25">
+  <g id="text_29">
    <text style="font-size: 6.5px; font-family: 'Times New Roman', 'Times', 'STIXGeneral', 'DejaVu Serif', serif; text-anchor: middle; fill: #1a1a1a" x="92.63622" y="57.418216" transform="rotate(-0 92.63622 57.418216)">results</text>
   </g>
  </g>

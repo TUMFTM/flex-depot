@@ -190,7 +190,7 @@ _bh  = 0.075   # sub-box height for Config / Sub-row (≈ 6.6 mm at 88 mm)
 _off = 0.036   # offset from outer-box bottom to sub-box bottom
 
 CFG_NY  = YCT - 0.050;   CFG_SY0 = YCB + _off;   CFG_SY1 = CFG_SY0 + _bh
-SUB_NY  = YST - 0.050;   SUB_SY0 = YSB + _off;   SUB_SY1 = SUB_SY0 + _bh
+SUB_NY  = YST - 0.050
 
 # Mid-row: two module rows stacked (bottom = R2, top = R1)
 _bh_row  = 5.5 / _H   # height of each module row (≈ 5.5 mm)
@@ -201,6 +201,17 @@ MID_SY0_R2 = YMB + _off
 MID_SY1_R2 = MID_SY0_R2 + _bh_row
 MID_SY0_R1 = MID_SY1_R2 + _gap_row
 MID_SY1_R1 = MID_SY0_R1 + _bh_row
+
+# Sub-row: two module rows stacked (bottom = R2, top = R1).
+# The sub-row box is shorter than the mid-row (18 vs 24 mm), so it uses
+# tighter row heights/offsets to keep the top row clear of the layer label.
+_bh_sub  = 4.0 / _H   # sub-row module-row height (≈ 4.0 mm)
+_gap_sub = 1.3 / _H   # gap between the two sub-rows
+_off_sub = 2.0 / _H   # offset from outer-box bottom to lowest row
+SUB_SY0_R2 = YSB + _off_sub
+SUB_SY1_R2 = SUB_SY0_R2 + _bh_sub
+SUB_SY0_R1 = SUB_SY1_R2 + _gap_sub
+SUB_SY1_R1 = SUB_SY0_R1 + _bh_sub
 
 # ── Outer layer boxes ─────────────────────────────────────────────────────────
 rbox(XCFG_L, YCB, XCFG_R, YCT) # Configuration
@@ -223,18 +234,21 @@ ft(cx3,    SUB_NY, "Market Layer",         fs=8, fw="bold")
 # ── Dashed module-file sub-boxes ──────────────────────────────────────────────
 module_row(XCFG_L, CFG_SY0, XCFG_R, CFG_SY1,
            ["settings.py", "settings.toml"])
-module_row(XIL,  MID_SY0_R1, XIR,  MID_SY1_R1, ["prices.py", "results.py"])
+module_row(XIL,  MID_SY0_R1, XIR,  MID_SY1_R1,
+           ["inputs.py", "prices.py", "results.py"])
 module_row(XIL,  MID_SY0_R2, XIR,  MID_SY1_R2, ["time.py", "flexibility.py"])
 module_row(XWL,  MID_SY0_R1, XWR,  MID_SY1_R1, ["mpc_workflow.py"])
 module_row(XWL,  MID_SY0_R2, XWR,  MID_SY1_R2, ["postprocessing_workflow.py"])
 module_row(XPL,  MID_SY0_R1, XPR,  MID_SY1_R1, ["metrics.py", "plots.py"])
 module_row(XPL,  MID_SY0_R2, XPR,  MID_SY1_R2, ["reference_energy_costs.py"])
-module_row(XS1L, SUB_SY0, XS1R, SUB_SY1,
-           ["model.py", "solve.py"])
-module_row(XS2L, SUB_SY0, XS2R, SUB_SY1,
-           ["depot.py"])
-module_row(XS3L, SUB_SY0, XS3R, SUB_SY1,
-           ["trading.py", "fcr.py"])
+module_row(XS1L, SUB_SY0_R1, XS1R, SUB_SY1_R1, ["model.py", "solve.py"])
+module_row(XS1L, SUB_SY0_R2, XS1R, SUB_SY1_R2, ["net_tariff.py"])
+# Domain has a single module: centre it vertically across both sub-rows.
+_dom_cy = (SUB_SY0_R2 + SUB_SY1_R1) / 2
+module_row(XS2L, _dom_cy - _bh_sub / 2, XS2R, _dom_cy + _bh_sub / 2, ["depot.py"])
+module_row(XS3L, SUB_SY0_R1, XS3R, SUB_SY1_R1, ["trading.py", "fcr.py"])
+module_row(XS3L, SUB_SY0_R2, XS3R, SUB_SY1_R2,
+           ["forecast_error.py", "grid_fees.py"])
 
 # ── Database icons ────────────────────────────────────────────────────────────
 # Place database icons in the left-side space opened by the shorter Configuration layer.
