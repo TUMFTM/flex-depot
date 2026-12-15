@@ -30,8 +30,8 @@ keywords:
   - "day-ahead"
   - "intraday"
   - "energy markets"
-version: "2.2.0"
-date-released: "2026-11-06"
+version: "2.3.0"
+date-released: "2026-12-15"
 
 # Related paper
 preferred-citation:
@@ -50,4 +50,4 @@ preferred-citation:
   title: "FLEX-DEPOT: An open-source framework for simulating the multi-market commercialization of aggregated battery-electric truck depot flexibility"
   journal: "Energy Informatics"
   year: 2026
-  status: under review
+  status: submitted
