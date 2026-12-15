@@ -10,6 +10,27 @@ Each released version is archived on Zenodo (concept DOI
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-15
+
+### Added
+
+- Infeasibility clipping is recorded and settled at imbalance (reBAP) prices,
+  with per-step dispatch diagnostics (`dispatch.csv`) exported for inspection.
+- Sensitivity analysis example (`examples/illustrative_example/sensitivity/`):
+  batch-driven parameter sweeps with a tornado-plot visualization.
+- Disaggregation example (`examples/illustrative_example/disaggregation/`):
+  projects aggregated depot flexibility back onto individual vehicle sessions
+  for the quick-start scenario.
+- Feasibility/reliability analysis
+  (`examples/illustrative_example/feasibility/`): per-scenario feasibility
+  diagnostics across additional monthly windows.
+- Computational-requirements analysis
+  (`examples/illustrative_example/computational_requirements/`): horizon-sweep
+  and flexibility-scaling runtime benchmarks.
+- Wholesale-reference comparison
+  (`examples/illustrative_example/wholesale_reference/`).
+- Capability ablation example (`examples/illustrative_example/ablation/`).
+
 ### Changed
 
 - FCR: hard power headroom. In every FCR-covered step the spot position plus or
@@ -20,6 +41,25 @@ Each released version is archived on Zenodo (concept DOI
   direction of the spot position.
 - FCR: the absolute-activation statistic (`FREQ_DROOP_ABS_MEAN`) is masked
   beyond the frequency horizon, like the signed activation.
+- Synthetic intraday price generation reworked; the bundled example intraday
+  price series was regenerated accordingly.
+- Terminology and notation harmonized across the illustrative-example scripts
+  and plots (e.g. `γ` in place of `k`).
+- Detail and disaggregation plots annotate the reference peak
+  (= grid-connection limit).
+- Architecture and control-workflow diagrams refreshed to the current module
+  layout.
+- Citation metadata, Code Ocean link, and aggregation-pipeline preprint DOI
+  updated.
+
+### Fixed
+
+- Information (foresight) leak in the rolling-horizon MPC.
+- Gurobi and HiGHS no longer share a process in the computational-requirements
+  runners, avoiding solver interference.
+- Pinned `highspy` to 1.15.1 so the regression-test golden KPIs stay
+  reproducible.
+- Various CI and regression-test stabilizations.
 
 ## [2.2.0] - 2026-11-06
 
@@ -113,7 +153,8 @@ Reproducibility & Python API release.
 - Initial public release: rolling-horizon MPC optimization framework for
   energy-flexibility commercialization in logistics depots with electric trucks.
 
-[Unreleased]: https://github.com/TUMFTM/flex-depot/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/TUMFTM/flex-depot/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/TUMFTM/flex-depot/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/TUMFTM/flex-depot/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/TUMFTM/flex-depot/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/TUMFTM/flex-depot/compare/v2.0.0...v2.0.1
