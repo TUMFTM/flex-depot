@@ -87,7 +87,7 @@ Citation metadata is provided in `CITATION.cff`.
 `Postprocessing Layer` includes result summary generation and a plotting script.
 
 ## Control Workflow
-<img src="images/flex-depot-workflow.svg" width="100%">
+<img src="images/flex-depot-workflow-3.svg" width="100%">
 
 ## Installation
 ### 1) Clone repository
