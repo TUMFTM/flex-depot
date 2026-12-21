@@ -38,10 +38,12 @@ def test_index_covers_the_window_including_warmup(settings, inputs):
     step = pd.Timedelta(hours=settings.simulation.timestep_hours)
 
     assert inputs.index[0] == start
-    assert inputs.index[-1] == end
+    # `end` is the exclusive window boundary, not a delivery interval: the last decision
+    # timestamp is one step earlier and `end` is the terminal state node.
+    assert inputs.index[-1] == end - step
     assert (inputs.index[1:] - inputs.index[:-1] == step).all()
     assert inputs.state_index[:-1].equals(inputs.index)
-    assert inputs.state_index[-1] == end + step
+    assert inputs.state_index[-1] == end
 
 
 def test_all_series_share_the_simulation_index(inputs):
@@ -64,7 +66,26 @@ def test_fcr_prices_lie_inside_the_window(settings, inputs):
 
     assert not inputs.fcr_prices.empty
     assert inputs.fcr_prices.index.min() >= start
-    assert inputs.fcr_prices.index.max() <= end
+    # End-exclusive: no slot may start at or after `end`; a slot starting at `end` would be a
+    # partial FCR product delivered outside the reporting window.
+    assert inputs.fcr_prices.index.max() < end
+
+
+def test_end_timestamp_is_terminal_node_not_a_delivery_interval(settings, inputs):
+    """Regression for the off-by-one where `end` was sliced in as an extra delivery interval.
+
+    N delivery intervals span [start, end); they carry N+1 state nodes whose last entry is
+    the terminal node `end`.
+    """
+    start, _, end = simulation_window(settings)
+    step = pd.Timedelta(hours=settings.simulation.timestep_hours)
+
+    n_intervals = round((end - start) / step)
+    assert len(inputs.index) == n_intervals
+    assert len(inputs.state_index) == n_intervals + 1
+    assert end not in inputs.index
+    for market, prices in inputs.prices.items():
+        assert end not in prices.index, market
 
 
 def test_missing_reference_energy_column_fails_before_the_simulation(monkeypatch):

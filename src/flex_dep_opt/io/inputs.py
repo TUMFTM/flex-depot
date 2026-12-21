@@ -93,14 +93,20 @@ def load_inputs(settings: Settings) -> SimulationInputs:
 
     start, report_start, end = simulation_window(settings)
 
+    # `end` is the exclusive window boundary (the terminal state node), not a delivery
+    # interval: N delivery intervals span [start, end) and carry N+1 state nodes, the last
+    # of which is `end`. Slice end-exclusive so the final timestamp never becomes an extra
+    # dispatched/settled interval.
     for mk in prices_by_market:
-        prices_by_market[mk] = prices_by_market[mk].loc[start:end]
+        realized = prices_by_market[mk]
+        prices_by_market[mk] = realized[(realized.index >= start) & (realized.index < end)]
         validate_regular_index(
             prices_by_market[mk].index,
             timestep_hours=step_hours,
             name=f"{mk} price index",
         )
-        forecast_prices_by_market[mk] = forecast_prices_by_market[mk].loc[start:end]
+        forecast = forecast_prices_by_market[mk]
+        forecast_prices_by_market[mk] = forecast[(forecast.index >= start) & (forecast.index < end)]
         validate_regular_index(
             forecast_prices_by_market[mk].index,
             timestep_hours=step_hours,
@@ -165,7 +171,10 @@ def load_inputs(settings: Settings) -> SimulationInputs:
     forecast_prices_by_market.pop("IMB_POS", None)
     forecast_prices_by_market.pop("IMB_NEG", None)
 
-    fcr_prices_full = fcr_prices_full.loc[(fcr_prices_full.index >= start) & (fcr_prices_full.index <= end)]
+    # End-exclusive (see the price slice above): a slot starting exactly at `end` would be a
+    # partial FCR product outside the reporting window. `end` lies on the 4 h product grid, so
+    # `< end` drops exactly that next block and keeps every in-window block whole.
+    fcr_prices_full = fcr_prices_full.loc[(fcr_prices_full.index >= start) & (fcr_prices_full.index < end)]
 
     return SimulationInputs(
         index=full_index,
