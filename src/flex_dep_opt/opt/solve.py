@@ -344,6 +344,25 @@ def extract_dispatch(model: pyo.ConcreteModel, time_index: pd.DatetimeIndex) -> 
         df["e_slack_dn_kwh"] = [float(pyo.value(model.e_slack_dn[t + 1])) for t in T_list]
 
     # -------------------------
+    # FCR reserve-headroom slack (optional, present only when the energy reserve
+    # is active). A non-zero value means the planned trajectory intruded into the
+    # reserve buffer carved out of the band for a potential activation — distinct
+    # from an energy-band violation (e_slack), where E leaves the physical band.
+    # The slacks live only on reserve state nodes (FCR-covered, s != 0); other
+    # steps report 0. Reported at E[t+1], aligned like the energy-band slack.
+    # -------------------------
+    if hasattr(model, "fcr_reserve_slack_up"):
+        reserve_states = set(model.S_FCR_RESERVE)
+        df["reserve_slack_up_kwh"] = [
+            float(pyo.value(model.fcr_reserve_slack_up[t + 1])) if (t + 1) in reserve_states else 0.0
+            for t in T_list
+        ]
+        df["reserve_slack_dn_kwh"] = [
+            float(pyo.value(model.fcr_reserve_slack_dn[t + 1])) if (t + 1) in reserve_states else 0.0
+            for t in T_list
+        ]
+
+    # -------------------------
     # Grid-fee import (optional): billable import power per step.
     # -------------------------
     if hasattr(model, "p_grid_imp"):

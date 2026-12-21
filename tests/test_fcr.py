@@ -420,6 +420,7 @@ def _make_reserve_model(eta_c: float, eta_d: float, reserve_minutes: float = 15.
     )
     m.fcr_gate_open[0].set_value(0)
     m.x_fcr_committed[0].set_value(1000.0)
+    m.E0.set_value(5000.0)  # mid-band: reserve buffer satisfied without intrusion
     return m
 
 
@@ -446,6 +447,30 @@ def test_energy_reserve_headroom_is_efficiency_aware():
     assert reserved_dn == pytest.approx(r_kwh_per_kw * x_kw / eta_d)  # ~263.2 kWh
     # the discharge side reserves MORE than the nominal, the charge side less
     assert reserved_dn > r_kwh_per_kw * x_kw > reserved_up
+
+
+def test_reserve_headroom_slack_is_exported_per_step():
+    """The soft reserve-headroom slack is exported per step (aligned to E[t+1]),
+    zero on a clean solve, and surfaces only on reserve state nodes."""
+    from flex_dep_opt.opt.solve import extract_dispatch
+
+    m = _make_reserve_model(0.98, 0.95)
+    solve_model(m, solver_name="highs")
+    idx = pd.date_range("2026-01-01 00:00", periods=4, freq="h", tz="Europe/Berlin")
+
+    df = extract_dispatch(m, idx)
+    assert "reserve_slack_up_kwh" in df.columns
+    assert "reserve_slack_dn_kwh" in df.columns
+    # generous band, no activation -> no intrusion into the reserve buffer
+    assert df[["reserve_slack_up_kwh", "reserve_slack_dn_kwh"]].to_numpy().sum() == pytest.approx(
+        0.0, abs=1e-6
+    )
+
+    # a slack set at state node 2 surfaces at reporting step t=1 (reads E[t+1]=E[2])
+    m.fcr_reserve_slack_up[2].set_value(7.5)
+    df2 = extract_dispatch(m, idx)
+    assert df2["reserve_slack_up_kwh"].iloc[1] == pytest.approx(7.5)
+    assert df2["reserve_slack_up_kwh"].iloc[0] == pytest.approx(0.0)
 
 
 if __name__ == "__main__":

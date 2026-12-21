@@ -104,6 +104,8 @@ def _scenario_row(scenario: str, run_dir: Path, runtime_s: float) -> dict:
         # from imbalance procurement. Zero under energy-conserving operation.
         "eslack_steps": int(kpis.get("eslack_steps", 0)),
         "eslack_kwh": float(kpis.get("eslack_kwh", 0.0)),
+        "reserve_slack_steps": int(kpis.get("reserve_slack_steps", 0)),
+        "reserve_slack_kwh": float(kpis.get("reserve_slack_kwh", 0.0)),
         "imb_steps": int(kpis.get("imb_steps", 0)),
         "imb_volume_kwh": float(kpis.get("imb_volume_kwh", 0.0)),
         "clip_steps": int(kpis.get("clip_steps", 0)),

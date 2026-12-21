@@ -156,16 +156,19 @@ def build(df: pd.DataFrame) -> pd.DataFrame:
             es = _num(finished["eslack_steps"]).fillna(0)
             esmax = _num(finished["eslack_max_kwh"]).fillna(0)
             band = f"{int((es > 0).sum())} / {esmax.max():.1f}"
+            rs = _num(finished["reserve_slack_steps"]).fillna(0)
+            rsmax = _num(finished["reserve_slack_max_kwh"]).fillna(0)
+            reserve = f"{int((rs > 0).sum())} / {rsmax.max():.1f}"
             cl = _num(finished["clip_events"]).fillna(0)
             clmax = _num(finished["clip_max_kwh"]).fillna(0)
             clip = f"{int((cl > 0).sum())} / {clmax.max():.1f}"
             med = _num(finished["runtime_median_s"])
             median_t = f"{med.max():.2f}" if med.notna().any() else "--"
         elif full and not n_fin:
-            max_imb = band = clip = median_t = "--"
+            max_imb = band = reserve = clip = median_t = "--"
         else:
             # manifest-only sensitivity groups
-            max_imb = band = clip = median_t = "n/a$^{\\dagger}$"
+            max_imb = band = reserve = clip = median_t = "n/a$^{\\dagger}$"
 
         completed = f"{n_fin}/{n}"
         notes = []
@@ -189,6 +192,7 @@ def build(df: pd.DataFrame) -> pd.DataFrame:
                 "Max. PASS2 steps [%]": max_pass2,
                 "Max. imbalance [kWh]": max_imb,
                 "Band slack (runs>0 / max kWh)": band,
+                "Reserve slack (runs>0 / max kWh)": reserve,
                 "Clipping (runs>0 / max kWh)": clip,
                 "Median time per step [s]": median_t,
                 "notes": "; ".join(notes),
@@ -209,6 +213,7 @@ def to_tex(tab: pd.DataFrame) -> str:
         "Max. PASS2 steps [%]",
         "Max. imbalance [kWh]",
         "Band slack (runs>0 / max kWh)",
+        "Reserve slack (runs>0 / max kWh)",
         "Clipping (runs>0 / max kWh)",
         "Median time per step [s]",
     ]
@@ -223,6 +228,7 @@ def to_tex(tab: pd.DataFrame) -> str:
         "Max. PASS2 steps [%]": "Max.\\ PASS2 [\\%]",
         "Max. imbalance [kWh]": "Max.\\ imb.\\ [kWh]",
         "Band slack (runs>0 / max kWh)": "Band slack ($n_{>0}$/max kWh)",
+        "Reserve slack (runs>0 / max kWh)": "Reserve slack ($n_{>0}$/max kWh)",
         "Clipping (runs>0 / max kWh)": "Clipping ($n_{>0}$/max kWh)",
         "Median time per step [s]": "Med.\\ time/step [s]",
     }
@@ -240,7 +246,7 @@ def to_tex(tab: pd.DataFrame) -> str:
         "\\caption{Reliability and admissibility diagnostics across all simulation "
         "configurations and the two additional market periods (March and April 2026).}",
         "\\label{tab:reliability}",
-        "\\begin{tabular}{llllrrrrrlll}",
+        "\\begin{tabular}{llllrrrrrllll}",
         "\\toprule",
         " & ".join(hdr[c] for c in cols) + " \\\\",
         "\\midrule",
@@ -263,6 +269,11 @@ def main() -> int:
         print(f"ERROR: {SRC} not found -- run extract_diagnostics.py first.")
         return 1
     df = pd.read_csv(SRC)
+    # Backwards compatibility: diagnostics produced before the reserve-headroom
+    # slack export carry no such columns; treat them as zero.
+    for c in ("reserve_slack_steps", "reserve_slack_max_kwh"):
+        if c not in df.columns:
+            df[c] = 0
     tab = build(df)
     tab.to_csv(OUT_CSV, index=False)
     OUT_TEX.write_text(to_tex(tab), encoding="utf-8")

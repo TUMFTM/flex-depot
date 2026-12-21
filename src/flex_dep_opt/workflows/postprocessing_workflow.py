@@ -237,6 +237,16 @@ def evaluate(result: SimulationResult) -> Evaluation:
     kpis["eslack_steps"] = int((eslack_total > 1e-6).sum())
     kpis["eslack_kwh"] = float(eslack_total.sum())
 
+    # Reserve-headroom intrusion (soft FCR energy reserve) — reported separately
+    # from the energy-band slack above: it means the plan ate into the activation
+    # buffer while E stayed inside the physical band.
+    reserve_up = _col("reserve_slack_up_kwh")
+    reserve_dn = _col("reserve_slack_dn_kwh")
+    reserve_total = reserve_up.add(reserve_dn, fill_value=0.0)
+    kpis["reserve_slack_steps"] = int((reserve_total > 1e-6).sum())
+    kpis["reserve_slack_kwh"] = float(reserve_total.sum())
+    kpis["reserve_slack_kwh_max"] = float(reserve_total.max()) if not reserve_total.empty else 0.0
+
     imb_vol = _col("imb_volume_kwh")
     kpis["imb_steps"] = int((imb_vol > 0).sum())
     kpis["imb_volume_kwh"] = float(imb_vol.sum())

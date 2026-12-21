@@ -126,6 +126,7 @@ def _dispatch_diag(dispatch: pd.DataFrame) -> dict:
 
     clip = col("clip_lb_kwh").add(col("clip_ub_kwh"), fill_value=0.0)
     eslack = col("e_slack_up_kwh").add(col("e_slack_dn_kwh"), fill_value=0.0)
+    reserve = col("reserve_slack_up_kwh").add(col("reserve_slack_dn_kwh"), fill_value=0.0)
     if "imb_volume_kwh" in dispatch.columns:
         imp = col("p_imb_pos_kw").clip(lower=0).abs() * dt_h
         exp = (-col("p_imb_neg_kw")).clip(lower=0).abs() * dt_h
@@ -142,6 +143,9 @@ def _dispatch_diag(dispatch: pd.DataFrame) -> dict:
         "eslack_steps": int((eslack > 1e-6).sum()),
         "eslack_sum_kwh": round(float(eslack.sum()), 3),
         "eslack_max_kwh": round(float(eslack.max()) if n else 0.0, 3),
+        "reserve_slack_steps": int((reserve > 1e-6).sum()),
+        "reserve_slack_sum_kwh": round(float(reserve.sum()), 3),
+        "reserve_slack_max_kwh": round(float(reserve.max()) if n else 0.0, 3),
         "clip_events": int((clip > 1e-9).sum()),
         "clip_sum_kwh": round(float(clip.sum()), 3),
         "clip_max_kwh": round(float(clip.max()) if n else 0.0, 3),
@@ -160,6 +164,9 @@ def _empty_metrics() -> dict:
         "eslack_steps",
         "eslack_sum_kwh",
         "eslack_max_kwh",
+        "reserve_slack_steps",
+        "reserve_slack_sum_kwh",
+        "reserve_slack_max_kwh",
         "clip_events",
         "clip_sum_kwh",
         "clip_max_kwh",
