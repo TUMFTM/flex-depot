@@ -24,10 +24,17 @@ Requires the optional plotting dependency:  pip install -e .[paper]
 
 Usage:
     python examples/illustrative_example/plot_detail.py [run_dir]
+    python examples/illustrative_example/plot_detail.py [run_dir] \
+        --start 2026-02-12 --end 2026-02-16
+
+Passing --start/--end cuts a window out of a longer run (end-exclusive, as in the
+simulation), e.g. to show a four-day excerpt of the one-month S3 run instead of the
+bundled quick-start run.
 """
 
 from __future__ import annotations
 
+import argparse
 import sys
 import tomllib
 from pathlib import Path
@@ -70,6 +77,19 @@ def _read_dispatch(csv_path: Path) -> pd.DataFrame:
     return df.drop(columns=["time"]).set_index(idx)
 
 
+def _slice_window(dispatch: pd.DataFrame, start: str | None, end: str | None) -> pd.DataFrame:
+    """Cut [start, end) out of the dispatch index (end-exclusive, local time)."""
+    if start is not None:
+        start_ts = pd.Timestamp(start, tz=LOCAL_TZ)
+        dispatch = dispatch[dispatch.index >= start_ts]
+    if end is not None:
+        end_ts = pd.Timestamp(end, tz=LOCAL_TZ)
+        dispatch = dispatch[dispatch.index < end_ts]
+    if dispatch.empty:
+        raise SystemExit(f"ERROR: no dispatch steps in window [start={start}, end={end})")
+    return dispatch
+
+
 def _load_prices(run_dir: Path, index: pd.DatetimeIndex):
     """DA/ID price series and FCR capacity prices from the run's settings snapshot."""
     with open(run_dir / "settings.toml", "rb") as f:
@@ -97,7 +117,20 @@ def _load_prices(run_dir: Path, index: pd.DatetimeIndex):
 
 
 def main() -> int:
-    run_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_RUN_DIR
+    parser = argparse.ArgumentParser(description="Detail time-series figure of the illustrative example.")
+    parser.add_argument(
+        "run_dir",
+        nargs="?",
+        default=str(DEFAULT_RUN_DIR),
+        help=f"Run directory with dispatch.csv and settings.toml (default: {DEFAULT_RUN_DIR}).",
+    )
+    parser.add_argument(
+        "--start", default=None, help="Window start (local time, inclusive), e.g. 2026-02-12."
+    )
+    parser.add_argument("--end", default=None, help="Window end (local time, exclusive), e.g. 2026-02-16.")
+    args = parser.parse_args()
+
+    run_dir = Path(args.run_dir)
     dispatch_csv = run_dir / "dispatch.csv"
     if not dispatch_csv.exists() or not (run_dir / "settings.toml").exists():
         print(
@@ -107,7 +140,7 @@ def main() -> int:
         )
         return 1
 
-    dispatch = _read_dispatch(dispatch_csv)
+    dispatch = _slice_window(_read_dispatch(dispatch_csv), args.start, args.end)
     prices, fcr_prices, reference_peak = _load_prices(run_dir, dispatch.index)
 
     # tz-naive local time for plotting (bars and lines share one x basis)

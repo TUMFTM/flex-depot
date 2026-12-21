@@ -27,6 +27,7 @@ from flex_dep_opt.market.trading import (
 from flex_dep_opt.opt.model import flexibility_commercialization
 from flex_dep_opt.opt.model_size import count_model_size
 from flex_dep_opt.opt.solve import (
+    SolveNotAccepted,
     extract_dispatch,
     extract_objective_terms,
     solve_model,
@@ -362,6 +363,10 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
             t_solve2 = 0.0
             t_solver_reported = float("nan")
             pass2_invoked = False
+            # Pass-1 solver outcome recorded per step; overwritten with the solver's
+            # reported condition (e.g. "infeasible", a time limit, a numerical
+            # failure) whenever the strict first pass is not accepted.
+            pass1_termination = "optimal"
             model_size: dict[str, int] = {}
 
             current_time = full_index[i]
@@ -640,11 +645,20 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
                 used_rebap = False
 
             except RuntimeError as e1:
+                # Record why the strict first pass was rejected (infeasible, a time
+                # limit, a numerical failure, ...) so the fallback cause is traceable.
+                pass1_termination = e1.termination_condition if isinstance(e1, SolveNotAccepted) else "error"
                 if not imb_enabled:
-                    logger.error(f"PASS1 infeasible at {current_time} and imbalance disabled. Details: {e1}")
+                    logger.error(
+                        f"PASS1 not accepted ({pass1_termination}) at {current_time} "
+                        f"and imbalance disabled. Details: {e1}"
+                    )
                     solved = False
                 else:
-                    logger.info(f"PASS1 infeasible at {current_time} -- trying PASS2 (imbalance).")
+                    logger.info(
+                        f"PASS1 not accepted ({pass1_termination}) at {current_time} "
+                        f"-- trying PASS2 (imbalance)."
+                    )
                     pass2_invoked = True
 
                     _t_build2 = perf_counter()
@@ -691,6 +705,7 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
             dispatch_window = extract_dispatch(model, window_idx)
             first_row = dispatch_window.iloc[0].copy()
             first_row["used_rebap"] = used_rebap
+            first_row["pass1_termination"] = pass1_termination
             # Per-step feasibility diagnostics (clipping, imbalance volume; the
             # energy-band slack columns are carried through from extract_dispatch
             # on PASS2 steps).
@@ -941,6 +956,7 @@ def simulate(settings: Settings, inputs: SimulationInputs, progress: bool = True
                         "is_warmup": current_time < report_start,
                         "window_length_steps": len(window_idx),
                         "pass2_invoked": pass2_invoked,
+                        "pass1_termination": pass1_termination,
                         "t_build_s": t_build,
                         "t_solve_pass1_s": t_solve1,
                         "t_solve_pass2_s": t_solve2,

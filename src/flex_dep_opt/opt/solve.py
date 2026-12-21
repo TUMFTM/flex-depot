@@ -8,6 +8,26 @@ import pandas as pd
 import pyomo.environ as pyo
 
 
+class SolveNotAccepted(RuntimeError):
+    """
+    Raised when the solver returns a non-OK status or a non-optimal termination.
+
+    Subclasses RuntimeError so broad ``except RuntimeError`` handlers still catch
+    it, while exposing the solver status and termination condition as strings so
+    callers can record why a solve was rejected (e.g. infeasibility versus a time
+    limit or a numerical failure).
+    """
+
+    def __init__(self, solver_name: str, status: Any, termination_condition: Any) -> None:
+        self.solver_name = solver_name
+        self.status = str(status)
+        self.termination_condition = str(termination_condition)
+        super().__init__(
+            f"Solver '{solver_name}' did not return an accepted solution. "
+            f"Status={self.status}, Termination={self.termination_condition}"
+        )
+
+
 # =============================================================================
 # Solver helpers & availability checks
 # =============================================================================
@@ -142,7 +162,11 @@ def solve_model(
     Raises
     ------
     RuntimeError
-        If the solver is not available or no acceptable solution is reported.
+        If the solver is not available.
+    SolveNotAccepted
+        If the solver reports a non-OK status or a non-optimal termination
+        (a subclass of RuntimeError that also carries the status and
+        termination condition).
     """
     opt = _make_solver(solver_name)
 
@@ -160,17 +184,8 @@ def solve_model(
     status_ok = results.solver.status == pyo.SolverStatus.ok
     term = results.solver.termination_condition
 
-    if not status_ok:
-        raise RuntimeError(
-            f"Solver '{solver_name}' did not return status OK. "
-            f"Status={results.solver.status}, Termination={term}"
-        )
-
-    if term != pyo.TerminationCondition.optimal:
-        raise RuntimeError(
-            f"Solver '{solver_name}' did not report an optimal solution. "
-            f"Status={results.solver.status}, Termination={term}"
-        )
+    if not status_ok or term != pyo.TerminationCondition.optimal:
+        raise SolveNotAccepted(solver_name, results.solver.status, term)
 
     return results
 

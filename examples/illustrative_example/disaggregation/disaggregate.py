@@ -34,6 +34,12 @@ Usage::
 
     python examples/illustrative_example/disaggregation/disaggregate.py
     python .../disaggregate.py --run-dir results/illustrative_example/detail_4day
+    python .../disaggregate.py --run-dir results/illustrative_example/s3 \
+        --start 2026-02-12 --end 2026-02-16
+
+Passing --start/--end cuts a window (end-exclusive, local time) out of a longer
+run, e.g. to verify a four-day excerpt of the one-month S3 run. The per-vehicle
+sessions span the whole band axis and are clipped to the selected window.
 """
 
 from __future__ import annotations
@@ -121,6 +127,23 @@ def load_dispatch_window(run_dir: Path) -> pd.DataFrame:
     regime[fcr_active] = "fcr"
     regime[used_rebap] = "fallback"
     dispatch["regime"] = regime
+    return dispatch
+
+
+LOCAL_TZ = "Europe/Berlin"
+
+
+def slice_dispatch_window(dispatch: pd.DataFrame, start: str | None, end: str | None) -> pd.DataFrame:
+    """Cut [start, end) out of the dispatch (end-exclusive, local time on the UTC index)."""
+    if start is not None:
+        start_ts = pd.Timestamp(start, tz=LOCAL_TZ).tz_convert("UTC")
+        dispatch = dispatch[dispatch["time"] >= start_ts]
+    if end is not None:
+        end_ts = pd.Timestamp(end, tz=LOCAL_TZ).tz_convert("UTC")
+        dispatch = dispatch[dispatch["time"] < end_ts]
+    dispatch = dispatch.reset_index(drop=True)
+    if dispatch.empty:
+        raise SystemExit(f"ERROR: no dispatch steps in window [start={start}, end={end})")
     return dispatch
 
 
@@ -373,10 +396,12 @@ def run(
     settings_path: Path = DEFAULT_SETTINGS,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
     case: str = "bidi",
+    start: str | None = None,
+    end: str | None = None,
 ) -> pd.DataFrame:
     """End-to-end disaggregation for one simulation run; writes result CSVs."""
     depot = load_depot_parameters(settings_path)
-    dispatch = load_dispatch_window(run_dir)
+    dispatch = slice_dispatch_window(load_dispatch_window(run_dir), start, end)
     times = pd.DatetimeIndex(dispatch["time"])
 
     sessions = vs.load_fleet3_sessions(case)
@@ -408,8 +433,12 @@ def main() -> int:
     parser.add_argument("--settings", type=Path, default=DEFAULT_SETTINGS)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     parser.add_argument("--case", choices=sorted(vs.vb.CASES), default="bidi")
+    parser.add_argument(
+        "--start", default=None, help="Window start (local time, inclusive), e.g. 2026-02-12."
+    )
+    parser.add_argument("--end", default=None, help="Window end (local time, exclusive), e.g. 2026-02-16.")
     args = parser.parse_args()
-    run(args.run_dir, args.settings, args.output_dir, args.case)
+    run(args.run_dir, args.settings, args.output_dir, args.case, args.start, args.end)
     return 0
 
 

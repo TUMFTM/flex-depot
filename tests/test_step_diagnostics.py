@@ -7,6 +7,8 @@ import pytest
 
 from flex_dep_opt.config.settings import Settings
 from flex_dep_opt.io.inputs import load_inputs
+from flex_dep_opt.opt.solve import SolveNotAccepted
+from flex_dep_opt.workflows import mpc_workflow
 from flex_dep_opt.workflows.mpc_workflow import simulate
 
 REPO_ROOT = Path(__file__).parent.parent
@@ -42,6 +44,7 @@ def test_diagnostics_have_one_row_per_step_with_valid_times(settings):
         "is_warmup",
         "window_length_steps",
         "pass2_invoked",
+        "pass1_termination",
         "t_solver_reported_s",
         "n_variables",
         "n_constraints",
@@ -70,6 +73,40 @@ def test_model_size_is_counted_and_metadata_written(settings):
     assert "environment" in result.metadata
     assert result.metadata["environment"]["solver"] == settings.simulation.solver
     assert result.metadata["n_steps"] == len(diag)
+
+
+def test_pass1_termination_is_optimal_without_fallback(settings):
+    result = simulate(settings, load_inputs(settings), progress=False)
+
+    # the short quick-start slice never triggers the fallback
+    assert (result.step_diagnostics["pass1_termination"] == "optimal").all()
+    assert "pass1_termination" in result.dispatch.columns
+    assert (result.dispatch["pass1_termination"] == "optimal").all()
+
+
+def test_pass1_termination_records_the_condition_on_fallback(settings, monkeypatch):
+    # Reject the third step's strict first pass; imbalance stays enabled so the
+    # step recovers through PASS2 and the recorded condition must be preserved.
+    inputs = load_inputs(settings)
+    real_solve = mpc_workflow.solve_model
+    calls = {"n": 0}
+
+    def reject_third_pass1(*args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 3:  # pass-1 solve of the third step
+            raise SolveNotAccepted("highs", "ok", "infeasible")
+        return real_solve(*args, **kwargs)
+
+    monkeypatch.setattr(mpc_workflow, "solve_model", reject_third_pass1)
+    result = simulate(settings, inputs, progress=False)
+
+    diag = result.step_diagnostics
+    assert diag.iloc[2]["pass1_termination"] == "infeasible"
+    assert bool(diag.iloc[2]["pass2_invoked"]) is True
+    assert bool(result.dispatch.iloc[2]["used_rebap"]) is True
+    # every other step solved cleanly on the first pass
+    others = diag.index != 2
+    assert (diag.loc[others, "pass1_termination"] == "optimal").all()
 
 
 def test_diagnostics_can_be_disabled(settings):
