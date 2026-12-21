@@ -67,8 +67,14 @@ def _scenario_row(scenario: str, run_dir: Path) -> dict[str, Any]:
         "other_median_s",
         "solve_p95_s",
         "solve_max_s",
-        "n_variables_median",
+        # Variable classes are mutually exclusive and sum to n_variables; reporting the
+        # continuous / binary / general-integer split separately makes the model class of
+        # each scenario explicit (the directional-exclusivity binaries are present even
+        # without FCR, so every scenario is a MILP).
+        "n_continuous_median",
+        "n_binary_median",
         "n_integer_median",
+        "n_variables_median",
         "n_constraints_median",
     ):
         row[key] = stats.get(key)
@@ -126,7 +132,11 @@ def main() -> int:
     write_table(
         table,
         out_csv,
-        caption="Per-step runtime of the one-month scenarios S1-S4.",
+        caption=(
+            "Per-step runtime and model size of the one-month scenarios S1-S4. "
+            "Variable counts (continuous, binary, general integer) are for the model as "
+            "built, before solver presolve."
+        ),
         label="tab:month-runtimes",
     )
     print(table.to_string(index=False))

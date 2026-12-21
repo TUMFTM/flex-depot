@@ -33,7 +33,7 @@ by default; pure instrumentation, results are unaffected):
 | `t_solver_reported_s` | solver-internal solve time, if the interface reports it (else NaN) |
 | `t_other_s` | residual: slicing, masks, extraction, commitments, recording, counting |
 | `t_step_total_s` | total wall-clock time of the step |
-| `n_variables`, `n_binary`, `n_integer`, `n_continuous`, `n_constraints` | pass-1 model size |
+| `n_variables`, `n_binary`, `n_integer`, `n_continuous`, `n_constraints` | pass-1 model size, counted on the model as built (before solver presolve). The three variable classes are mutually exclusive and sum to `n_variables`; `n_binary` holds the directional-exclusivity binaries (present in every scenario, so each is a MILP), `n_integer` the general-integer FCR bid variables |
 
 ## Analyses
 

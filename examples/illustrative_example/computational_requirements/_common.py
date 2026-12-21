@@ -216,7 +216,7 @@ def step_time_stats(diagnostics: pd.DataFrame) -> dict[str, Any]:
     out["total_runtime_s"] = float(diagnostics["t_step_total_s"].sum())
     out["pass2_steps"] = int(diagnostics["pass2_invoked"].sum())
 
-    for col in ("n_variables", "n_integer", "n_binary", "n_constraints"):
+    for col in ("n_variables", "n_continuous", "n_binary", "n_integer", "n_constraints"):
         if col in diagnostics.columns and diagnostics[col].notna().any():
             out[f"{col}_median"] = float(diagnostics[col].median())
     return out
