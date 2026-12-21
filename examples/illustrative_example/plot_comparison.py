@@ -160,7 +160,7 @@ def _panel_composition(
         "DA": df["da_cashflow_eur"],
         "ID": df["id_cashflow_eur"],
         "FCR": df["fcr_revenue_eur"] + df.get("fcr_activation_cf_eur", pd.Series(0.0, index=df.index)),
-        "Fees & imbalance": df["fees_eur"] + df["imb_cost_eur"],
+        "Trans. fees & imbalance": df["fees_eur"] + df["imb_cost_eur"],
         # Battery-cycling cost (always a cost → negative component). Including it
         # makes the stack reconcile exactly to the net-cashflow marker, which is
         # net of this term (see gross_profit_eur KPI).
@@ -168,7 +168,7 @@ def _panel_composition(
     }
     # Cycling cost reuses the fees gray but is hatched so the two cost terms stay
     # visually distinct in grayscale print.
-    comp_colors = {**MARKET_COLORS, "Cycling cost": MARKET_COLORS["Fees & imbalance"]}
+    comp_colors = {**MARKET_COLORS, "Cycling cost": MARKET_COLORS["Trans. fees & imbalance"]}
     comp_hatches = {"Cycling cost": "///"}
     net = -df["total_energy_cost_eur"]  # net cashflow, net of fees and cycling cost
     # S0 gross profit incl. reference battery-cycling wear, so the baseline is
@@ -216,7 +216,7 @@ def _panel_composition(
     order = [
         "Net cashflow",
         s0_line_label,
-        "Fees & imbalance",
+        "Trans. fees & imbalance",
         "Cycling cost",
         "DA",
         "ID",
