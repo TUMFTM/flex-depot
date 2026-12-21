@@ -162,33 +162,39 @@ def _write_outputs(table: pd.DataFrame) -> None:
     csv_path = OUT_DIR / "fcr_throughput_verification.csv"
     table.to_csv(csv_path, index=False)
 
-    # Compact booktabs table with the quantities relevant to the manuscript.
-    cols = {
-        "scenario": "Scenario",
-        "fcr_steps": "FCR steps",
-        "extra_approx_kwh": "Approx. extra [kWh]",
-        "extra_exact_kwh": "Exact extra [kWh]",
-        "extra_overestimate_pct": "Overestimate [\\%]",
-        "cost_overestimate_eur": "Cost overestimate [EUR]",
-        "energy_drift_max_abs_kwh": "Max energy drift [kWh]",
-    }
-    sub = table[list(cols)].rename(columns=cols)
+    # Transposed booktabs table (metrics as rows, scenarios as columns) so it stays
+    # within the page width for any number of scenarios. Each metric: (column, label, format).
+    metrics = [
+        ("extra_approx_kwh", "Extra throughput, approximation [kWh]", "{:.0f}"),
+        ("extra_exact_kwh", "Extra throughput, exact (1\\,Hz) [kWh]", "{:.0f}"),
+        ("extra_overestimate_pct", "Overestimate [\\%]", "{:.1f}"),
+        ("cost_overestimate_eur", "Cycling-cost overestimate [\\unit{\\EUR}]", "{:.2f}"),
+        ("cost_overestimate_pct_of_fcr_rev", "\\quad as share of FCR revenue [\\%]", "{:.2f}"),
+        ("energy_drift_final_kwh", "Energy-state drift [kWh]", "{:.1f}"),
+    ]
+
+    def _cell(value: float, fmt: str) -> str:
+        s = fmt.format(value)
+        return f"$-${s[1:]}" if s.startswith("-") else s  # proper minus sign in math mode
+
+    scenarios = list(table["scenario"])
     lines = [
         r"\begin{table}[htbp]",
         r"\centering",
-        r"\caption{Hidden-FCR cycling throughput: the schedule-independent approximation "
-        r"versus the exact second-by-second throughput reconstructed from the 1\,Hz activation. "
-        r"``Extra'' is the throughput beyond the scheduled baseline; the energy drift is the "
-        r"accumulated difference between the mean-power and sub-interval energy updates.}",
+        r"\caption{Hidden-FCR cycling throughput over the one-month run: the "
+        r"schedule-independent approximation versus the exact second-by-second throughput "
+        r"reconstructed from the 1\,Hz activation. ``Extra'' is the throughput beyond the "
+        r"scheduled baseline; the energy-state drift is the accumulated difference between the "
+        r"mean-power and sub-interval energy updates.}",
         r"\label{tab:fcr-throughput-verification}",
-        r"\begin{tabular}{" + "l" + "r" * (len(sub.columns) - 1) + "}",
+        r"\begin{tabular}{l" + "r" * len(scenarios) + "}",
         r"\toprule",
-        " & ".join(sub.columns) + r" \\",
+        " & ".join([""] + [str(s) for s in scenarios]) + r" \\",
         r"\midrule",
     ]
-    for _, row in sub.iterrows():
-        cells = [str(row.iloc[0])] + [f"{v:.3g}" if isinstance(v, float) else str(v) for v in row.iloc[1:]]
-        lines.append(" & ".join(cells) + r" \\")
+    for key, label, fmt in metrics:
+        cells = [_cell(row[key], fmt) for _, row in table.iterrows()]
+        lines.append(" & ".join([label] + cells) + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
     (OUT_DIR / "fcr_throughput_verification.tex").write_text("\n".join(lines), encoding="utf-8")
     print(f"\nWrote {csv_path} and {csv_path.with_suffix('.tex')}")
