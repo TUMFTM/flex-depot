@@ -414,8 +414,10 @@ def flexibility_commercialization(
         # --------------------------------------------------------
         # Steps covered by an FCR slot need SoC headroom so unforeseen droop
         # activation does not push E through its bounds (which would otherwise
-        # cascade into imbalance). The reserve is r kWh per kW of committed FCR
-        # capacity, carved out of both ends of the band.
+        # cascade into imbalance). The grid-side reserve is r kWh per kW of
+        # committed FCR capacity; it is carved out of both ends of the band on the
+        # battery-side state E, scaled by the relevant efficiency (eta_c at the
+        # upper end, 1/eta_d at the lower end) — see the per-end coefficients below.
         #
         # SOFT constraint: E is allowed into the reserve buffer, but
         # every kWh of intrusion is penalised in the objective.
@@ -424,6 +426,13 @@ def flexibility_commercialization(
         # realized starting SoC (fixed by energy_init) and is skipped.
         if fcr_energy_reserve_kwh_per_kw > 0.0:
             r = float(fcr_energy_reserve_kwh_per_kw)
+            # Battery-side reserve (E is battery-side, see energy_state): a full
+            # down-activation charges the battery, so r kWh/kW of grid energy adds
+            # only eta_c * r to E -> reserve eta_c * r below the upper band. A full
+            # up-activation discharges it, drawing r / eta_d from E -> reserve
+            # r / eta_d above the lower band.
+            r_up = eta_c_val * r  # headroom below E_upper (down-activation charges)
+            r_dn = r / eta_d_val  # headroom above E_lower (up-activation discharges)
             m.T_FCR = pyo.Set(initialize=sorted(t_to_fcr_slot.keys()))
 
             reserve_states = sorted({s for t in t_to_fcr_slot for s in (t, t + 1) if s != 0})
@@ -435,14 +444,16 @@ def flexibility_commercialization(
                 if t == 0:  # E[0] is realized, not planned — skip
                     return pyo.Constraint.Skip
                 return (
-                    mdl.E[t] <= mdl.E_upper[t] - r * mdl.x_fcr[t_to_fcr_slot[t]] + mdl.fcr_reserve_slack_up[t]
+                    mdl.E[t]
+                    <= mdl.E_upper[t] - r_up * mdl.x_fcr[t_to_fcr_slot[t]] + mdl.fcr_reserve_slack_up[t]
                 )
 
             def _reserve_dn(mdl, t):
                 if t == 0:  # E[0] is realized, not planned — skip
                     return pyo.Constraint.Skip
                 return (
-                    mdl.E[t] >= mdl.E_lower[t] + r * mdl.x_fcr[t_to_fcr_slot[t]] - mdl.fcr_reserve_slack_dn[t]
+                    mdl.E[t]
+                    >= mdl.E_lower[t] + r_dn * mdl.x_fcr[t_to_fcr_slot[t]] - mdl.fcr_reserve_slack_dn[t]
                 )
 
             m.fcr_E_reserve_up = pyo.Constraint(m.T_FCR, rule=_reserve_up)
@@ -451,14 +462,18 @@ def flexibility_commercialization(
                 m.T_FCR,
                 rule=lambda mdl, t: (
                     mdl.E[t + 1]
-                    <= mdl.E_upper[t + 1] - r * mdl.x_fcr[t_to_fcr_slot[t]] + mdl.fcr_reserve_slack_up[t + 1]
+                    <= mdl.E_upper[t + 1]
+                    - r_up * mdl.x_fcr[t_to_fcr_slot[t]]
+                    + mdl.fcr_reserve_slack_up[t + 1]
                 ),
             )
             m.fcr_E_reserve_dn_next = pyo.Constraint(
                 m.T_FCR,
                 rule=lambda mdl, t: (
                     mdl.E[t + 1]
-                    >= mdl.E_lower[t + 1] + r * mdl.x_fcr[t_to_fcr_slot[t]] - mdl.fcr_reserve_slack_dn[t + 1]
+                    >= mdl.E_lower[t + 1]
+                    + r_dn * mdl.x_fcr[t_to_fcr_slot[t]]
+                    - mdl.fcr_reserve_slack_dn[t + 1]
                 ),
             )
 

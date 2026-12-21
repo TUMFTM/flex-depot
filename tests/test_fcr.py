@@ -381,6 +381,73 @@ def test_fcr_power_headroom_limits_spot_schedule(p_band_kw, grid_limit_kw, spot_
     assert spot == pytest.approx([spot_kw, -spot_kw, spot_kw, -spot_kw], abs=1e-6)
 
 
+def _make_reserve_model(eta_c: float, eta_d: float, reserve_minutes: float = 15.0):
+    """Minimal FCR model with the energy reserve enabled and distinct efficiencies."""
+    tz = "Europe/Berlin"
+    slot_start = pd.Timestamp("2026-01-01 00:00", tz=tz)
+    n = 4
+    idx = pd.date_range(slot_start, periods=n, freq="h", tz=tz)
+    state_idx = pd.date_range(slot_start, periods=n + 1, freq="h", tz=tz)
+    prices = {"DA": pd.Series(0.05, index=idx), "ID": pd.Series(0.05, index=idx)}
+    masks = {mk: pd.Series(True, index=idx) for mk in prices}
+    committed = {mk: pd.Series(0.0, index=idx) for mk in prices}
+    bounds = pd.DataFrame(
+        {
+            "Power_lower_kW": -1000.0,
+            "Power_upper_kW": 1000.0,
+            "Capacity_lower_kWh": 0.0,
+            "Capacity_upper_kWh": 10000.0,
+        },
+        index=state_idx,
+    )
+    freq_df = pd.DataFrame({FCR_DROOP_COL: [0.0] * n}, index=idx)
+    depot = Depot(eta_grid2depot=eta_c, eta_depot2grid=eta_d, grid_connection_limit=5000.0)
+    m = flexibility_commercialization(
+        depot=depot,
+        prices_by_market=prices,
+        timestep_hours=1.0,
+        virtual_arbitrage=True,
+        cycling_cost_eur_per_kwh=0.0,
+        market_activity_mask=masks,
+        committed_positions=committed,
+        flexibility_bounds=bounds,
+        fcr_prices=pd.Series([100.0], index=[slot_start]),
+        fcr_frequency_data=freq_df,
+        fcr_product_hours=4.0,
+        fcr_bid_block_kw=1000.0,
+        fcr_energy_reserve_kwh_per_kw=reserve_minutes / 60.0,
+        fcr_reserve_penalty_eur_per_kwh=10.0,
+    )
+    m.fcr_gate_open[0].set_value(0)
+    m.x_fcr_committed[0].set_value(1000.0)
+    return m
+
+
+def test_energy_reserve_headroom_is_efficiency_aware():
+    """The reserve carves eta_c * r * x below the upper band and r * x / eta_d above
+    the lower band (battery-side state), matching the physical activation energy."""
+    eta_c, eta_d, r_kwh_per_kw, x_kw = 0.98, 0.95, 0.25, 1000.0
+    m = _make_reserve_model(eta_c, eta_d)
+
+    # Pin x_fcr to one block; zero the state and slacks so the reserved amount
+    # r*x can be recovered from each (canonical "... <= 0") constraint body:
+    #   up: body = E + r_up*x - slack_up - E_upper  ->  r_up*x = body + E_upper
+    #   dn: body = E_lower + r_dn*x - slack_dn - E   ->  r_dn*x = body - E_lower
+    t = 1  # any planned reserve node (node 0 is skipped)
+    m.z_fcr[0].set_value(1.0)
+    m.E[t].set_value(0.0)
+    m.fcr_reserve_slack_up[t].set_value(0.0)
+    m.fcr_reserve_slack_dn[t].set_value(0.0)
+
+    reserved_up = pyo.value(m.fcr_E_reserve_up[t].body) + pyo.value(m.E_upper[t])
+    reserved_dn = pyo.value(m.fcr_E_reserve_dn[t].body) - pyo.value(m.E_lower[t])
+
+    assert reserved_up == pytest.approx(eta_c * r_kwh_per_kw * x_kw)  # 245.0 kWh
+    assert reserved_dn == pytest.approx(r_kwh_per_kw * x_kw / eta_d)  # ~263.2 kWh
+    # the discharge side reserves MORE than the nominal, the charge side less
+    assert reserved_dn > r_kwh_per_kw * x_kw > reserved_up
+
+
 if __name__ == "__main__":
     test_droop_sign_and_deadband()
     test_droop_clipped_to_unit_interval()
