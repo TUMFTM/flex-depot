@@ -31,7 +31,6 @@ from _common import (  # noqa: E402 - sibling module, run as a script
     load_step_diagnostics,
     read_kpis,
     step_time_stats,
-    write_table,
 )
 
 from flex_dep_opt.config.settings import Settings
@@ -41,6 +40,69 @@ from flex_dep_opt.workflows.postprocessing_workflow import postprocess_mpc_resul
 
 DEFAULT_RESULTS_DIR = RESULTS_ROOT.parent  # results/illustrative_example
 DEFAULT_SCENARIOS = ("s1", "s2", "s3", "s4")
+
+# Market stack per scenario, rendered with glossary macros for the manuscript table.
+MARKETS = {
+    "s1": r"\gls{DA}",
+    "s2": r"\gls{DA}+\gls{ID}",
+    "s3": r"\gls{DA}+\gls{ID}+\gls{FCR}",
+    "s4": r"\gls{DA}+\gls{ID}+\gls{FCR}",
+}
+
+PERFORMANCE_CAPTION = (
+    r"Computational performance for scenarios S1--S4 (HiGHS solver; laptop with a "
+    r"13th-gen Intel Core~i7 at \qty{1.90}{\giga\hertz} and \qty{32}{\giga\byte} RAM). "
+    r"``Cont.'', ``Bin.''\ and ``Int.''\ are the median numbers of continuous, binary "
+    r"and integer variables over full-window rolling-horizon steps, taken on the built "
+    r"model before presolve; they sum to the total model size. The binary variables "
+    r"enforce directional exclusivity (charge/discharge, buy/sell) and are present in all "
+    r"scenarios, so the problem is a \gls{MILP} throughout; S3 and S4 additionally carry "
+    r"the integer \gls{FCR} capacity bids and a per-step physical-direction binary, "
+    r"driving their longer runtimes. Runtime is the wall-clock time over the 2880 "
+    r"quarter-hourly steps (incl.\ warm-up); ``Per step'' and ``Solve'' are median "
+    r"per-step total and solve times."
+)
+
+_PERFORMANCE_TEMPLATE = r"""\begin{table}[!ht]
+  \centering
+  \begingroup
+  \caption{<<CAPTION>>}
+  \label{tab:example_performance}
+  \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+  \toprule
+  \textbf{Scenario} & \textbf{Markets} & \textbf{Cont.} & \textbf{Bin.} & \textbf{Int.} & \textbf{Runtime [s]} & \textbf{Per step [s]} & \textbf{Solve [s]} \\
+  \midrule
+<<BODY>>
+  \bottomrule
+  \end{tabular*}
+  \endgroup
+\end{table}
+"""
+
+
+def _performance_latex(df: pd.DataFrame) -> str:
+    """Render the computational-performance table in the manuscript format.
+
+    Columns map as: Cont./Bin./Int. -> median variable counts, Runtime [s] ->
+    total wall-clock over all 2880 steps, Per step / Solve [s] -> median per-step
+    total and solve time.
+    """
+    markets = [MARKETS.get(str(s), "") for s in df["scenario"]]
+    mwidth = max((len(m) for m in markets), default=0)
+    lines = []
+    for (_, r), mkt in zip(df.iterrows(), markets, strict=False):
+        lines.append(
+            f"  {str(r['scenario']).upper()} & {mkt:<{mwidth}} & "
+            f"{int(round(r['n_continuous_median']))} & "
+            f"{int(round(r['n_binary_median']))} & "
+            f"{int(round(r['n_integer_median']))} & "
+            f"{int(round(r['runtime_total_s']))} & "
+            f"{float(r['total_median_s']):.2f} & "
+            f"{float(r['solve_median_s']):.2f} \\\\"
+        )
+    return _PERFORMANCE_TEMPLATE.replace("<<CAPTION>>", PERFORMANCE_CAPTION).replace(
+        "<<BODY>>", "\n".join(lines)
+    )
 
 
 def _scenario_row(scenario: str, run_dir: Path) -> dict[str, Any]:
@@ -128,19 +190,13 @@ def main() -> int:
         return 1
 
     table = pd.DataFrame(rows)
+    args.out.mkdir(parents=True, exist_ok=True)
     out_csv = args.out / "month_runtimes.csv"
-    write_table(
-        table,
-        out_csv,
-        caption=(
-            "Per-step runtime and model size of the one-month scenarios S1-S4. "
-            "Variable counts (continuous, binary, general integer) are for the model as "
-            "built, before solver presolve."
-        ),
-        label="tab:month-runtimes",
-    )
+    table.to_csv(out_csv, index=False)  # full diagnostics kept for the record
+    out_tex = out_csv.with_suffix(".tex")
+    out_tex.write_text(_performance_latex(table), encoding="utf-8")  # manuscript table
     print(table.to_string(index=False))
-    print(f"\nWrote {out_csv} and {out_csv.with_suffix('.tex')}")
+    print(f"\nWrote {out_csv} and {out_tex}")
     _ = EXAMPLE_DIR  # keep the import meaningful for path context
     return 0
 
