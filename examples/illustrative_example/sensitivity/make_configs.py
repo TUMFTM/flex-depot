@@ -135,13 +135,18 @@ def generate() -> list[str]:
     for v in ETA_GRID:
         if v == ETA_BASE:
             continue
-        name = f"eta_{int(round(v * 100)):03d}.toml"
+        eta_pct = int(round(v * 100))
+        name = f"eta_{eta_pct:03d}.toml"
+        bounds_file = f"data/example/flexibility/sensitivity/vb_bounds_example_eta{eta_pct}.csv"
         _write(
             name,
             f"# Sensitivity: charging/discharging efficiency eta = {v:.2f} (base S3: {ETA_BASE}).\n"
             "[optimization.depot]\n"
             f"eta_grid2depot = {v:.2f}\n"
-            f"eta_depot2grid = {v:.2f}\n",
+            f"eta_depot2grid = {v:.2f}\n"
+            "\n"
+            "[optimization.flexibility]\n"
+            f'bounds_file = "{bounds_file}"\n',
         )
         written.append(name)
 

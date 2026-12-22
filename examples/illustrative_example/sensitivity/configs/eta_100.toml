@@ -3,3 +3,6 @@
 [optimization.depot]
 eta_grid2depot = 1.00
 eta_depot2grid = 1.00
+
+[optimization.flexibility]
+bounds_file = "data/example/flexibility/sensitivity/vb_bounds_example_eta100.csv"
