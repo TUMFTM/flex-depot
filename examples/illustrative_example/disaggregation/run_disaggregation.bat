@@ -1,13 +1,14 @@
 @echo off
 REM ================================
 REM Individual-vehicle disaggregation check for the illustrative example.
-REM Decomposes the aggregate depot schedule of the 4-day detail window
-REM (scenario S3 setup, results\illustrative_example\detail_4day) back into
-REM feasible per-vehicle charge/discharge profiles and verifies that their sum
-REM reproduces the aggregate net-power schedule step for step.
+REM Decomposes the aggregate depot schedule over a 4-day excerpt of the monthly
+REM S3 run (results\illustrative_example\s3, window 2026-02-12 to 2026-02-16,
+REM end-exclusive) back into feasible per-vehicle charge/discharge profiles and
+REM verifies that their sum reproduces the aggregate net-power schedule step for
+REM step. The window is a genuine cut-out of the month, not a separate short run.
 REM
-REM Steps: (1) ensure the detail run exists, (2) disaggregate,
-REM (3) band diagnostics (window + month if present), (4) figure.
+REM Steps: (1) require the monthly S3 run, (2) disaggregate the window,
+REM (3) band diagnostics (full month), (4) figure.
 REM Fail fast: abort on the first failing step.
 REM ================================
 
@@ -27,31 +28,25 @@ if not exist "%PY%" (
 )
 
 set "DISAGG_DIR=examples\illustrative_example\disaggregation"
-set "QUICKSTART_TOML=src\flex_dep_opt\config\settings_quickstart.toml"
-set "DETAIL_DIR=results\illustrative_example\detail_4day"
+set "S3_SETTINGS=examples\illustrative_example\settings_s3.toml"
 set "S3_DIR=results\illustrative_example\s3"
+set "WIN_START=2026-02-12"
+set "WIN_END=2026-02-16"
 
-REM 1) Ensure the 4-day detail run exists (the S3 setup over the detail window).
-if not exist "%DETAIL_DIR%\dispatch.csv" (
-    echo [1/4] detail run not found; generating %DETAIL_DIR% ...
-    "%PY%" -m flex_dep_opt run-sim  --config "%QUICKSTART_TOML%" --run-dir "%DETAIL_DIR%" || exit /b 1
-    "%PY%" -m flex_dep_opt run-post --config "%QUICKSTART_TOML%" --run-dir "%DETAIL_DIR%" || exit /b 1
-) else (
-    echo [1/4] using existing detail run at %DETAIL_DIR%
+REM 1) Require the monthly S3 run; the detail window is an excerpt of it.
+if not exist "%S3_DIR%\dispatch.csv" (
+    echo ERROR: monthly S3 run not found at %S3_DIR% -- run run_all.bat ^(or the S3 scenario^) first. 1>&2
+    exit /b 1
 )
+echo [1/4] using S3 run at %S3_DIR% (window %WIN_START%..%WIN_END%, end-exclusive)
 
-REM 2) Disaggregate the aggregate schedule into per-vehicle profiles.
+REM 2) Disaggregate the window of the S3 schedule into per-vehicle profiles.
 echo [2/4] disaggregating ...
-"%PY%" "%DISAGG_DIR%\disaggregate.py" --run-dir "%DETAIL_DIR%" || exit /b 1
+"%PY%" "%DISAGG_DIR%\disaggregate.py" --run-dir "%S3_DIR%" --settings "%S3_SETTINGS%" --start "%WIN_START%" --end "%WIN_END%" || exit /b 1
 
-REM 3) Band-containment diagnostics over the window, and over the month if S3 exists.
+REM 3) Band-containment diagnostics over the full month.
 echo [3/4] band diagnostics ...
-"%PY%" "%DISAGG_DIR%\band_diagnostics.py" --run-dir "%DETAIL_DIR%" || exit /b 1
-if exist "%S3_DIR%\dispatch.csv" (
-    "%PY%" "%DISAGG_DIR%\band_diagnostics.py" --run-dir "%S3_DIR%" || exit /b 1
-) else (
-    echo     ^(full-month S3 run not found; skipping the month-wide statistic^)
-)
+"%PY%" "%DISAGG_DIR%\band_diagnostics.py" --run-dir "%S3_DIR%" || exit /b 1
 
 REM 4) Figure.
 echo [4/4] plotting ...

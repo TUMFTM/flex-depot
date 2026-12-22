@@ -26,14 +26,16 @@ into its bidirectional row so the comparison figure can overlay the
 unidirectional result (the gap = value of bidirectionality).
 
 The bundled quick-start config (`src/flex_dep_opt/config/settings_quickstart.toml`,
-run via `run_quickstart.sh` / `run_quickstart.bat`) is the **4-day detail window** of
-this example: the S3 setup over Fri 2026-02-06 to Tue 2026-02-10 (two weekdays,
-two weekend days). It runs in a few minutes, doubles as the golden-KPI
-regression test (`tests/test_example_regression.py`), and is the run behind the
-paper's time-series detail figure. A 48-hour warm-up (`warmup_hours = 48`)
-precedes the shown 4-day window so that its first reported day commits on a full
+run via `run_quickstart.sh` / `run_quickstart.bat`) is a fast **standalone 4-day
+S3 run** over Fri 2026-02-06 to Tue 2026-02-10 (two weekdays, two weekend days).
+It runs in a few minutes and doubles as the golden-KPI regression test
+(`tests/test_example_regression.py`). A 48-hour warm-up (`warmup_hours = 48`)
+precedes the 4-day window so that its first reported day commits on a full
 receding horizon (DA/FCR gates included) instead of starting "cold"; the warm-up
-is excluded from the results and KPIs.
+is excluded from the results and KPIs. With its own warm-up and terminal target it
+is a self-contained demo, distinct from the paper's time-series detail figure,
+which is cut directly from the monthly S3 run as a true excerpt (see "Paper
+figures").
 
 ## S4 forecast calibration
 
@@ -149,7 +151,6 @@ with HiGHS. All outputs land in `results/illustrative_example/`:
 results/illustrative_example/
     s1/ s2/ s3/ s4/               # bidirectional run directories
     s1_uni/ s2_uni/ s3_uni/ s4_uni/   # unidirectional companions
-    detail_4day/          # quick-start run (see "Paper figures")
     run_index.csv         # scenario -> run dir + runtime
     comparison.csv        # aggregated comparison table (uni paired in)
     figures/              # paper figures (PDF/SVG)
@@ -179,11 +180,10 @@ All figure scripts need the optional plotting extra: `pip install -e .[paper]`
 # in EUR and %, (b) stacked cashflow composition per market
 python examples/illustrative_example/plot_comparison.py
 
-# 4-day time-series detail (positions, energy state in band, cumulative profit)
-# from the quick-start run:
-python -m flex_dep_opt run-sim  --config src/flex_dep_opt/config/settings_quickstart.toml --run-dir results/illustrative_example/detail_4day
-python -m flex_dep_opt run-post --config src/flex_dep_opt/config/settings_quickstart.toml --run-dir results/illustrative_example/detail_4day
-python examples/illustrative_example/plot_detail.py
+# 4-day time-series detail (positions, energy state in band, cumulative profit),
+# cut from the monthly S3 run as a true excerpt (end-exclusive, local-time window;
+# requires the S3 run from run_all.sh):
+python examples/illustrative_example/plot_detail.py --run-dir results/illustrative_example/s3 --start 2026-02-12 --end 2026-02-16
 ```
 
 ### Sensitivity figure
@@ -204,10 +204,12 @@ the standalone steps.
 
 ### Disaggregation figure
 
-Three-panel individual-vehicle feasibility check on the 4-day detail window
+Three-panel individual-vehicle feasibility check on a 4-day excerpt
+(2026-02-12 to 2026-02-16, end-exclusive) of the monthly S3 run
 (aggregate-vs-summed tracking, per-vehicle power composition, per-vehicle SoC).
-The runner regenerates the detail run if missing, solves the per-vehicle tracking
-LP (**seconds** with HiGHS), computes the band diagnostics and renders the figure:
+The runner requires the monthly S3 run (`run_all.sh`), solves the per-vehicle
+tracking LP (**seconds** with HiGHS) on the window, computes the month-wide band
+diagnostics and renders the figure:
 
 ```bash
 bash examples/illustrative_example/disaggregation/run_disaggregation.sh   # Linux/macOS/Git Bash
