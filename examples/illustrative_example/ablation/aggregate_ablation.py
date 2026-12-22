@@ -19,8 +19,9 @@ One row per run with: run_id, label, capability removed, reference run, cost adv
 delta vs. the reference run (advantage/advantage_ref - 1), status, abort time/step/total,
 PASS2 steps (reporting period and incl. warm-up), imbalance volume, energy-band slack,
 clipping, and runtime. The abort time is the first step without a feasible solution (one
-timestep after the last feasible step). The .tex table omits the PASS2 (incl. warm-up) and
-runtime columns and renders an abort as "stops <date time>, step <n>/<total>".
+timestep after the last feasible step). The .csv/.md keep every column; the .tex is the
+manuscript table (tabularx, grouped by capability), with the three forecast-error seed
+pairs collapsed to their mean and the per-pair delta range shown in parentheses.
 
 A reveal-verification block compares s2_fc_ref_1_reveal_off against s2_fc_ref_1: in
 realistic mode the DA auction reveal cannot change any KPI, so the two must match within
@@ -416,67 +417,143 @@ def _print_markdown(df: pd.DataFrame) -> None:
         print("| " + " | ".join(v.ljust(w) for v, w in zip(row, widths)) + " |")
 
 
-def _abort_label(r) -> str:
-    """'stops <YYYY-MM-DD HH:MM>, step <n>/<total>' for an aborted run, else the status."""
-    if str(r.get("status", "")) != "aborted":
-        return str(r.get("status", ""))
-    ts = str(r.get("abort_time_berlin", "") or "")
-    try:
-        ts = pd.to_datetime(ts).strftime("%Y-%m-%d %H:%M")  # drop seconds/offset for the table
-    except Exception:
-        pass
-    step, total = r.get("abort_step", ""), r.get("report_steps_total", "")
-    where = f", step {step}/{total}" if str(step) and str(total) else ""
-    return f"stops {ts}{where}" if ts else f"aborted{where}"
-
-
 def _to_tex(df: pd.DataFrame) -> str:
-    # The .tex table drops the PASS2 (incl. warm-up) and Runtime columns (kept in the .csv)
-    # and renders an abort as "stops <date time>, step <n>/<total>" in the Status column.
-    cols = [
-        "run_id",
-        "capability_removed",
-        "reference_run",
-        "cost_advantage_eur",
-        "cost_advantage_pct",
-        "delta_vs_reference_pct",
-        "status",
-        "imb_volume_kwh",
-    ]
-    hdr = {
-        "run_id": "Run",
-        "capability_removed": "Capability removed",
-        "reference_run": "Ref.",
-        "cost_advantage_eur": "Adv.\\ [EUR]",
-        "cost_advantage_pct": "Adv.\\ [\\%]",
-        "delta_vs_reference_pct": "$\\Delta$ vs ref [\\%]",
-        "status": "Status",
-        "imb_volume_kwh": "Imb.\\ [kWh]",
-    }
+    """
+    Manuscript-ready ablation table (tabularx, grouped by capability).
 
-    def esc(v) -> str:
-        if isinstance(v, float):
-            return "" if pd.isna(v) else f"{v:.2f}"
-        return str(v).replace("%", "\\%").replace("_", "\\_").replace("&", "\\&")
+    Only the numeric cells are data-driven; the scenario labels, section headers and the
+    footnote are fixed layout. The three forecast-error seed pairs are collapsed to their
+    mean (s2_fc_ref -> the "Binding gate closures (S2_FE)" reference, s2_fc_no_gate_closure ->
+    the look-ahead row), with the min/max of the per-pair delta shown as the parenthesized
+    range. Advantages are rounded to whole euro/percent to match the reported precision.
+    The imbalance-fallback row shows the aborted run's stop instant and reporting step; the
+    denominator is report_steps_total - 1 because the reporting period is counted in 15-min
+    intervals (the MPC step convention and the main text), not inclusive dispatch points.
+    """
+    rows = {str(r["run_id"]): r for _, r in df.iterrows()}
+
+    def num(rid: str, col: str):
+        """Numeric cell value for run `rid`, or None if the run or value is absent."""
+        r = rows.get(rid)
+        if r is None:
+            return None
+        v = r[col]
+        if isinstance(v, (int, float)) and not (isinstance(v, float) and pd.isna(v)):
+            return float(v)
+        return None
+
+    def mean_over(ids: list[str], col: str):
+        vals = [num(i, col) for i in ids]
+        vals = [v for v in vals if v is not None]
+        return sum(vals) / len(vals) if vals else None
+
+    def ival(v) -> str:
+        """Rounded-integer cell; '--' when the value is missing."""
+        return "--" if v is None else f"{int(round(v))}"
+
+    def dval(v) -> str:
+        """Signed integer in math mode ($+52$ / $-77$ / $0$); '--' when missing."""
+        if v is None:
+            return "--"
+        n = int(round(v))
+        return "$0$" if n == 0 else (f"$+{n}$" if n > 0 else f"$-{abs(n)}$")
+
+    # Market-access rows (single runs vs. the full-capability S3 reference).
+    r1e, r1p, r1d = (
+        num("ref_s1", c) for c in ("cost_advantage_eur", "cost_advantage_pct", "delta_vs_reference_pct")
+    )
+    r2e, r2p, r2d = (
+        num("ref_s2", c) for c in ("cost_advantage_eur", "cost_advantage_pct", "delta_vs_reference_pct")
+    )
+    r3e, r3p = num("ref_s3", "cost_advantage_eur"), num("ref_s3", "cost_advantage_pct")
+    # Gate-closure binding under perfect foresight (single run vs. ref_s2).
+    r4e, r4p, r4d = (
+        num("s2_no_gate_closure", c)
+        for c in ("cost_advantage_eur", "cost_advantage_pct", "delta_vs_reference_pct")
+    )
+    # Forecast-error seed pairs collapsed to their mean; the delta range comes from min/max.
+    fc_ref = [f"s2_fc_ref_{s}" for s in FC_SEED_PAIRS]
+    fc_ngc = [f"s2_fc_no_gate_closure_{s}" for s in FC_SEED_PAIRS]
+    r5e, r5p = mean_over(fc_ref, "cost_advantage_eur"), mean_over(fc_ref, "cost_advantage_pct")
+    r6e, r6p = mean_over(fc_ngc, "cost_advantage_eur"), mean_over(fc_ngc, "cost_advantage_pct")
+    d6 = [v for v in (num(x, "delta_vs_reference_pct") for x in fc_ngc) if v is not None]
+    if d6:
+        r6d_cell = (
+            "\\begin{tabular}[t]{@{}r@{}}"
+            + dval(sum(d6) / len(d6))
+            + f"\\\\({int(round(min(d6)))}--{int(round(max(d6)))})"
+            + "\\end{tabular}"
+        )
+    else:
+        r6d_cell = "--"
+
+    # Imbalance-fallback row: the aborted run's stop instant and reporting step.
+    ab = rows.get("s3_no_fallback")
+    abort_str = "--"
+    if ab is not None:
+        try:
+            dt = pd.to_datetime(str(ab["abort_time_berlin"]))
+            step = int(float(ab["abort_step"]))
+            total = int(float(ab["report_steps_total"])) - 1
+            abort_str = f"{dt.day} {dt:%b}, {dt:%H:%M} (step {step} of {total})"
+        except Exception:
+            abort_str = "--"
 
     lines = [
         "% Auto-generated by aggregate_ablation.py -- do not edit by hand.",
-        "\\begin{table}[htbp]",
-        "\\centering",
-        "\\small",
-        "\\caption{Contribution of individual framework capabilities on the illustrative "
-        "example (February 2026). Each ablation run removes one capability from a reference "
-        "scenario on identical inputs. Aborted runs carry no monthly value.}",
-        "\\label{tab:ablation}",
-        "\\begin{tabular}{lllrrrlr}",
-        "\\toprule",
-        " & ".join(hdr[c] for c in cols) + " \\\\",
-        "\\midrule",
+        "\\begin{table}[!ht]",
+        "    \\centering",
+        "    \\begingroup",
+        "    \\setlength{\\tabcolsep}{4pt}",
+        "    \\caption{Contribution of individual framework capabilities in the illustrative "
+        "example (February 2026). Each variant removes one capability from its reference on "
+        "otherwise identical inputs. Cost advantage relative to the static-price reference S0; "
+        "$\\Delta$: relative change of the cost advantage versus the reference; Compl.: "
+        "reporting period completed.}",
+        "    \\label{tab:ablation}",
+        "    %BEGIN DIFNOMARKUP",
+        "    \\begin{tabularx}{\\textwidth}{@{}>{\\raggedright\\arraybackslash}X l r r r c@{}}",
+        "    \\toprule",
+        "    & & \\multicolumn{2}{c}{\\textbf{Cost advantage}} & & \\\\",
+        "    \\cmidrule(lr){3-4}",
+        "    \\textbf{Variant} & \\textbf{Ref.} & \\textbf{[\\euro]} & \\textbf{[\\%]} & "
+        "\\textbf{$\\Delta$ [\\%]} & \\textbf{Compl.} \\\\",
+        "    \\midrule",
+        "    \\multicolumn{6}{@{}l}{\\textit{Market access}} \\\\",
+        "    \\gls{DA} only (S1)",
+        f"        & S3 & {ival(r1e)} & {ival(r1p)} & {dval(r1d)} & yes \\\\",
+        "    \\gls{DA} + \\gls{ID} (S2)",
+        f"        & S3 & {ival(r2e)} & {ival(r2p)} & {dval(r2d)} & yes \\\\",
+        "    \\gls{DA} + \\gls{ID} + \\gls{FCR} (S3)",
+        f"        & -- & {ival(r3e)} & {ival(r3p)} & -- & yes \\\\",
+        "    \\addlinespace[4pt]",
+        "    \\multicolumn{6}{@{}l}{\\textit{Gate-closure binding}} \\\\",
+        "    Without binding gate closures\\newline perfect foresight",
+        f"        & S2 & {ival(r4e)} & {ival(r4p)} & {dval(r4d)} & yes \\\\",
+        "    \\addlinespace[2pt]",
+        "    Binding gate closures (S2$_\\mathrm{FE}$)\\newline forecast errors\\textsuperscript{a}",
+        f"        & -- & {ival(r5e)} & {ival(r5p)} & -- & yes \\\\",
+        "    \\addlinespace[2pt]",
+        "    Without binding gate closures\\newline forecast errors\\textsuperscript{a}",
+        f"        & S2$_\\mathrm{{FE}}$ & {ival(r6e)} & {ival(r6p)} & {r6d_cell} & yes \\\\",
+        "    \\addlinespace[4pt]",
+        "    \\multicolumn{6}{@{}l}{\\textit{Imbalance-aware fallback}} \\\\",
+        f"    Without fallback\\newline stops {abort_str}",
+        "        & S3 & --   & --   & --    & no \\\\",
+        "    \\bottomrule",
+        "    \\end{tabularx}",
+        "    \\par\\smallskip",
+        "    {\\footnotesize\\raggedright",
+        "    \\textsuperscript{a}\\,S2 with the \\gls{DA} and \\gls{ID} forecast errors of S4 "
+        "(S2$_\\mathrm{FE}$). \\gls{DA} decision prices are replaced by realized prices once the "
+        "auction result is published, 45\\,min after gate closure. Mean over three seed pairs; "
+        "range of $\\Delta$ in parentheses. With binding gate closures, this revelation leaves "
+        "the results unchanged (verified for one seed pair), as \\gls{DA} positions are already "
+        "committed when prices are published.\\par}",
+        "    %END DIFNOMARKUP",
+        "    \\endgroup",
+        "\\end{table}",
     ]
-    for _, r in df.iterrows():
-        cells = [esc(_abort_label(r)) if c == "status" else esc(r[c]) for c in cols]
-        lines.append(" & ".join(cells) + " \\\\")
-    lines += ["\\bottomrule", "\\end{tabular}", "\\end{table}"]
     return "\n".join(lines) + "\n"
 
 
