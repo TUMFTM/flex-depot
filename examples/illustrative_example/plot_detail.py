@@ -128,6 +128,11 @@ def main() -> int:
         "--start", default=None, help="Window start (local time, inclusive), e.g. 2026-02-12."
     )
     parser.add_argument("--end", default=None, help="Window end (local time, exclusive), e.g. 2026-02-16.")
+    parser.add_argument(
+        "--output-name",
+        default="detail_4day",
+        help="Base filename (without extension) for the figure (default: detail_4day).",
+    )
     args = parser.parse_args()
 
     run_dir = Path(args.run_dir)
@@ -357,7 +362,7 @@ def main() -> int:
     fig_dir.mkdir(parents=True, exist_ok=True)
     failed = False
     for ext in ("pdf", "svg", "png"):
-        out = fig_dir / f"detail_4day.{ext}"
+        out = fig_dir / f"{args.output_name}.{ext}"
         try:
             fig.savefig(out)
             print(f"saved -> {out}")

@@ -33,9 +33,12 @@ if "!SEL!"=="" set "SEL=s3_mar s4_mar s3_apr s4_apr"
 for %%T in (!SEL!) do call :run_one %%T
 
 echo.
-echo All selected runs processed. Next:
-echo   "%PY%" %FEAS%\extract_diagnostics.py
-echo   "%PY%" %FEAS%\build_reliability_table.py
+echo All selected runs processed. Building the reliability table (runs from other
+echo runners that are not present yet are reported as pending/not available) ...
+"%PY%" "%FEAS%\extract_diagnostics.py"
+if errorlevel 1 exit /b 1
+"%PY%" "%FEAS%\build_reliability_table.py"
+if errorlevel 1 exit /b 1
 exit /b 0
 
 :run_one

@@ -16,8 +16,13 @@ Reads feasibility/per_run_diagnostics.csv and emits ONE row per varied dimension
 
 Columns (percentages, no economic figures):
     Varied dimension | Values | Window | Scenario(s) | Solver | Runs | Completed |
-    Max. PASS2 steps [%] | Max. imbalance [kWh] | Band slack (runs>0 / max kWh) |
-    Clipping (runs>0 / max kWh) | Median time per step [s]
+    Max. PASS2 steps [%] | Max. imbalance [kWh] | Band slack (runs>0 / max cum. kWh) |
+    Reserve slack (runs>0 / max cum. kWh) | Clipping (runs>0 / max cum. kWh) |
+    Median time per step [s]
+
+The imbalance, band-slack, reserve-slack and clipping columns report, over the finished
+runs of a group, how many runs had a non-zero count and the largest per-run *cumulative*
+volume (not the largest single step).
 
 Outputs:
     feasibility/reliability_table.csv    (full, with a notes column + availability flags)
@@ -25,9 +30,11 @@ Outputs:
 
 Notes:
  * Groups with not-yet-run members are flagged ("k/N runs available").
- * Sensitivity groups (eta, c_cyc, k_DA, k_ID) only survive as the batch manifest, which
-   retained PASS2 fraction but NOT per-step imbalance/slack/clipping/timing; those cells
-   read "n/a (manifest only)" and are called out. Re-run them (see RUN_PLAN.md) for full rows.
+ * Sensitivity groups (eta, c_cyc, k_DA, k_ID) only survive as the batch manifest. It
+   carries the fallback KPIs (imbalance volume, band/reserve slack, clipping), so those
+   columns are populated like the other groups; only the per-step timing was not stored,
+   so the median-time cell reads "n/a" and is called out. Re-run them (see RUN_PLAN.md)
+   for per-step timing.
  * No CBC runs exist in the repository; none are mixed in. (CBC cannot solve a step
    within the per-step time budget.)
 
@@ -150,25 +157,28 @@ def build(df: pd.DataFrame) -> pd.DataFrame:
         pass2 = _num(finished["pass2_pct"])
         max_pass2 = f"{pass2.max():.2f}" if pass2.notna().any() else "--"
 
-        if full and n_fin:
-            imbtot = _num(finished["imb_import_kwh"]).fillna(0) + _num(finished["imb_export_kwh"]).fillna(0)
-            max_imb = f"{imbtot.max():.1f}" if len(imbtot) else "--"
+        if n_fin:
+            imbv = _num(finished["imb_volume_kwh"])
+            max_imb = f"{imbv.max():.1f}" if imbv.notna().any() else "--"
             es = _num(finished["eslack_steps"]).fillna(0)
-            esmax = _num(finished["eslack_max_kwh"]).fillna(0)
-            band = f"{int((es > 0).sum())} / {esmax.max():.1f}"
+            es_sum = _num(finished["eslack_sum_kwh"]).fillna(0)
+            band = f"{int((es > 0).sum())} / {es_sum.max():.1f}"
             rs = _num(finished["reserve_slack_steps"]).fillna(0)
-            rsmax = _num(finished["reserve_slack_max_kwh"]).fillna(0)
-            reserve = f"{int((rs > 0).sum())} / {rsmax.max():.1f}"
+            rs_sum = _num(finished["reserve_slack_sum_kwh"]).fillna(0)
+            reserve = f"{int((rs > 0).sum())} / {rs_sum.max():.1f}"
             cl = _num(finished["clip_events"]).fillna(0)
-            clmax = _num(finished["clip_max_kwh"]).fillna(0)
-            clip = f"{int((cl > 0).sum())} / {clmax.max():.1f}"
+            cl_sum = _num(finished["clip_sum_kwh"]).fillna(0)
+            clip = f"{int((cl > 0).sum())} / {cl_sum.max():.1f}"
             med = _num(finished["runtime_median_s"])
-            median_t = f"{med.max():.2f}" if med.notna().any() else "--"
-        elif full and not n_fin:
-            max_imb = band = reserve = clip = median_t = "--"
+            if med.notna().any():
+                median_t = f"{med.max():.2f}"
+            elif not full:
+                # sensitivity batch kept the manifest KPIs but no per-step timing
+                median_t = "n/a$^{\\dagger}$"
+            else:
+                median_t = "--"
         else:
-            # manifest-only sensitivity groups
-            max_imb = band = reserve = clip = median_t = "n/a$^{\\dagger}$"
+            max_imb = band = reserve = clip = median_t = "--"
 
         completed = f"{n_fin}/{n}"
         notes = []
@@ -178,7 +188,7 @@ def build(df: pd.DataFrame) -> pd.DataFrame:
         if aborted:
             notes.append(f"{aborted} aborted")
         if not full:
-            notes.append("manifest-only diagnostics")
+            notes.append("per-step timing not stored (manifest only)")
 
         rows.append(
             {
@@ -191,9 +201,9 @@ def build(df: pd.DataFrame) -> pd.DataFrame:
                 "Completed": completed,
                 "Max. PASS2 steps [%]": max_pass2,
                 "Max. imbalance [kWh]": max_imb,
-                "Band slack (runs>0 / max kWh)": band,
-                "Reserve slack (runs>0 / max kWh)": reserve,
-                "Clipping (runs>0 / max kWh)": clip,
+                "Band slack (runs>0 / max cum. kWh)": band,
+                "Reserve slack (runs>0 / max cum. kWh)": reserve,
+                "Clipping (runs>0 / max cum. kWh)": clip,
                 "Median time per step [s]": median_t,
                 "notes": "; ".join(notes),
             }
@@ -212,9 +222,9 @@ def to_tex(tab: pd.DataFrame) -> str:
         "Completed",
         "Max. PASS2 steps [%]",
         "Max. imbalance [kWh]",
-        "Band slack (runs>0 / max kWh)",
-        "Reserve slack (runs>0 / max kWh)",
-        "Clipping (runs>0 / max kWh)",
+        "Band slack (runs>0 / max cum. kWh)",
+        "Reserve slack (runs>0 / max cum. kWh)",
+        "Clipping (runs>0 / max cum. kWh)",
         "Median time per step [s]",
     ]
     hdr = {
@@ -227,9 +237,9 @@ def to_tex(tab: pd.DataFrame) -> str:
         "Completed": "Compl.",
         "Max. PASS2 steps [%]": "Max.\\ PASS2 [\\%]",
         "Max. imbalance [kWh]": "Max.\\ imb.\\ [kWh]",
-        "Band slack (runs>0 / max kWh)": "Band slack ($n_{>0}$/max kWh)",
-        "Reserve slack (runs>0 / max kWh)": "Reserve slack ($n_{>0}$/max kWh)",
-        "Clipping (runs>0 / max kWh)": "Clipping ($n_{>0}$/max kWh)",
+        "Band slack (runs>0 / max cum. kWh)": "Band slack ($n_{>0}$/max cum.\\ kWh)",
+        "Reserve slack (runs>0 / max cum. kWh)": "Reserve slack ($n_{>0}$/max cum.\\ kWh)",
+        "Clipping (runs>0 / max cum. kWh)": "Clipping ($n_{>0}$/max cum.\\ kWh)",
         "Median time per step [s]": "Med.\\ time/step [s]",
     }
 
@@ -256,9 +266,10 @@ def to_tex(tab: pd.DataFrame) -> str:
     lines += [
         "\\bottomrule",
         "\\end{tabular}",
-        "\\\\[2pt]\\footnotesize $^{\\dagger}$ Sensitivity batch retained only the "
-        "aggregate manifest (PASS2 fraction); per-step imbalance/slack/clipping/timing "
-        "were not stored. Re-run for full diagnostics (see RUN\\_PLAN.md).",
+        "\\\\[2pt]\\footnotesize $^{\\dagger}$ The sensitivity batch retained only the "
+        "aggregate manifest, which carries the fallback KPIs (imbalance volume, band/reserve "
+        "slack, clipping) but not per-step timing; the median time per step is therefore "
+        "n/a. Re-run for per-step timing (see RUN\\_PLAN.md).",
         "\\end{table}",
     ]
     return "\n".join(lines) + "\n"
@@ -269,9 +280,19 @@ def main() -> int:
         print(f"ERROR: {SRC} not found -- run extract_diagnostics.py first.")
         return 1
     df = pd.read_csv(SRC)
-    # Backwards compatibility: diagnostics produced before the reserve-headroom
-    # slack export carry no such columns; treat them as zero.
-    for c in ("reserve_slack_steps", "reserve_slack_max_kwh"):
+    # Backwards compatibility: diagnostics produced before these columns existed
+    # carry no such values; treat them as zero (last-resort safety net -- the current
+    # extract_diagnostics.py always writes them).
+    for c in (
+        "imb_volume_kwh",
+        "eslack_steps",
+        "eslack_sum_kwh",
+        "reserve_slack_steps",
+        "reserve_slack_sum_kwh",
+        "reserve_slack_max_kwh",
+        "clip_events",
+        "clip_sum_kwh",
+    ):
         if c not in df.columns:
             df[c] = 0
     tab = build(df)

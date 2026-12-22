@@ -18,7 +18,7 @@ the workflow. Runs produced before that diagnostic existed carry no
 ``pass1_termination`` column; their cause is reported as "unknown (pre-diagnostics
 run)".
 
-Outputs (to the given --output-dir, default feasibility/):
+Outputs (to the given --output-dir, default results/illustrative_example/feasibility/):
   * fallback_events.csv        machine-readable, one row per event
   * fallback_events_table.tex  compact LaTeX table for the appendix
 
@@ -166,7 +166,7 @@ def main() -> int:
         default=None,
         help="LABEL=run_dir pairs (default: S3 and S4 base runs).",
     )
-    parser.add_argument("--output-dir", type=Path, default=HERE)
+    parser.add_argument("--output-dir", type=Path, default=RES / "feasibility")
     args = parser.parse_args()
 
     if args.runs:

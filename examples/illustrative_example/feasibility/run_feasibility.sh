@@ -4,8 +4,9 @@
 #
 # Default set = the four NEW month runs (S3/S4 x March/April 2026, HiGHS, ~35-40
 # min each). Each run writes to results/illustrative_example/feasibility/<run_id>/ with a run.log; an
-# already-completed run (kpis.csv present) is skipped. After the runs, use
-# extract_diagnostics.py + build_reliability_table.py to (re)build the reliability table.
+# already-completed run (kpis.csv present) is skipped. After the runs it rebuilds the
+# reliability table automatically (extract_diagnostics.py + build_reliability_table.py);
+# runs from other runners that are not present yet are reported as pending/not available.
 #
 # Usage (from anywhere):
 #   bash run_feasibility.sh                     # all four month runs, sequential
@@ -87,6 +88,7 @@ else
 fi
 
 echo ""
-echo "All selected runs processed. Next:"
-echo "  $PY $FEAS/extract_diagnostics.py"
-echo "  $PY $FEAS/build_reliability_table.py"
+echo "All selected runs processed. Building the reliability table (runs from other"
+echo "runners that are not present yet are reported as pending/not available) ..."
+"$PY" "$FEAS/extract_diagnostics.py" || exit 1
+"$PY" "$FEAS/build_reliability_table.py" || exit 1

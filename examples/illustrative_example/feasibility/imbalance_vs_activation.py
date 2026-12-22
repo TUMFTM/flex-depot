@@ -19,7 +19,7 @@ energy compensated by imbalance (= imbalance energy / total activation energy). 
 per-event table lists each fallback step so the direction (import/export) of the
 unmet activation can be read against the sign of the net imbalance.
 
-Outputs (to --output-dir, default feasibility/):
+Outputs (to --output-dir, default results/illustrative_example/feasibility/):
   * imbalance_vs_activation_events.csv    one row per fallback step
   * imbalance_vs_activation_summary.csv   one row per run
   * imbalance_vs_activation_table.tex     compact LaTeX summary for the appendix
@@ -140,7 +140,7 @@ def to_latex(summary: pd.DataFrame) -> str:
 def main() -> int:
     parser = ArgumentParser(description="FCR activation energy: physical delivery vs imbalance compensation.")
     parser.add_argument("--runs", nargs="+", default=None, help="LABEL=run_dir pairs (default: S3, S4).")
-    parser.add_argument("--output-dir", type=Path, default=HERE)
+    parser.add_argument("--output-dir", type=Path, default=RES / "feasibility")
     args = parser.parse_args()
 
     if args.runs:

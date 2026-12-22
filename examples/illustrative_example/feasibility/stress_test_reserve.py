@@ -38,7 +38,7 @@ Method (per starting step t0, per direction, per window W):
 
 Efficiencies and the reserve sizing are read from each run's ``settings.toml``.
 
-Outputs (to --output-dir, default feasibility/):
+Outputs (to --output-dir, default results/illustrative_example/feasibility/):
   * stress_test_steps.csv     one row per (step, direction, window) with a shortfall
   * stress_test_summary.csv   per run x window: steps stressed, violations, worst case
   * stress_test_table.tex     compact LaTeX summary for the appendix
@@ -238,7 +238,7 @@ def main() -> int:
         default=list(DEFAULT_WINDOWS_MIN),
         help="Activation windows in minutes.",
     )
-    parser.add_argument("--output-dir", type=Path, default=HERE)
+    parser.add_argument("--output-dir", type=Path, default=RES / "feasibility")
     args = parser.parse_args()
 
     if args.runs:

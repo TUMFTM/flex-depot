@@ -140,6 +140,7 @@ def _dispatch_diag(dispatch: pd.DataFrame) -> dict:
     return {
         "imb_import_kwh": round(float(imp.sum()), 3),
         "imb_export_kwh": round(float(exp.sum()), 3),
+        "imb_volume_kwh": round(float(imp.sum() + exp.sum()), 3),
         "eslack_steps": int((eslack > 1e-6).sum()),
         "eslack_sum_kwh": round(float(eslack.sum()), 3),
         "eslack_max_kwh": round(float(eslack.max()) if n else 0.0, 3),
@@ -160,6 +161,7 @@ def _empty_metrics() -> dict:
         "pass2_longest_streak",
         "imb_import_kwh",
         "imb_export_kwh",
+        "imb_volume_kwh",
         "imb_cost_eur",
         "eslack_steps",
         "eslack_sum_kwh",
@@ -299,6 +301,28 @@ def extract_manifest(ref: RunRef, manifest: pd.DataFrame) -> dict:
         row["imb_cost_eur"] = round(float(r["imb_cost_eur"]), 3)
     if "runtime_s" in r and pd.notna(r["runtime_s"]):
         row["runtime_total_s"] = round(float(r["runtime_s"]), 2)
+
+    # Fallback KPIs carried in the batch manifest (one value per run, no import/export
+    # split and no per-step timing). Only the sum is available for the imbalance volume.
+    # Any KPI absent from the manifest is left blank.
+    def _kpi(name):
+        return float(r[name]) if name in r and pd.notna(r[name]) else None
+
+    def _put(dst, value, kind="round"):
+        if value is not None:
+            row[dst] = int(value) if kind == "int" else round(value, 3)
+
+    _put("imb_volume_kwh", _kpi("imb_volume_kwh"))
+    _put("eslack_steps", _kpi("eslack_steps"), kind="int")
+    _put("eslack_sum_kwh", _kpi("eslack_kwh"))
+    _put("reserve_slack_steps", _kpi("reserve_slack_steps"), kind="int")
+    _put("reserve_slack_sum_kwh", _kpi("reserve_slack_kwh"))
+    _put("reserve_slack_max_kwh", _kpi("reserve_slack_kwh_max"))
+    _put("clip_events", _kpi("clip_steps"), kind="int")
+    clip_lb, clip_ub = _kpi("clip_kwh_lb"), _kpi("clip_kwh_ub")
+    if clip_lb is not None or clip_ub is not None:
+        row["clip_sum_kwh"] = round((clip_lb or 0.0) + (clip_ub or 0.0), 3)
+    _put("clip_max_kwh", _kpi("clip_kwh_max"))
     return row
 
 
