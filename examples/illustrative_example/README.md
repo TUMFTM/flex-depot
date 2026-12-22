@@ -34,36 +34,42 @@ precedes the 4-day window so that its first reported day commits on a full
 receding horizon (DA/FCR gates included) instead of starting "cold"; the warm-up
 is excluded from the results and KPIs. With its own warm-up and terminal target it
 is a self-contained demo, distinct from the paper's time-series detail figure,
-which is cut directly from the monthly S3 run as a true excerpt (see "Paper
-figures").
+which is cut directly from the monthly S3 run as a true excerpt (analysis 3 below).
 
 ## Analyses at a glance
 
-Every analysis in this folder can be run from the commands below; each has its
-own section further down with details and output paths. **All commands are given
-from the repository root.** The table shows the Windows `*.bat` runners; on
-Linux/macOS/Git Bash use the equivalent `*.sh` next to each one (e.g.
-`bash examples/illustrative_example/run_all.sh`). The figure scripts need the
-optional plotting extra (`pip install -e .[paper]`).
+Each analysis in this folder is numbered below; the matching **numbered section
+under [Analyses in detail](#analyses-in-detail)** gives its purpose, prerequisites
+and output paths. **All commands are given from the repository root.** The table
+shows the Windows `*.bat` runners; on Linux/macOS/Git Bash use the equivalent
+`*.sh` next to each one (e.g. `bash examples/illustrative_example/run_all.sh`). The
+figure scripts need the optional plotting extra (`pip install -e .[paper]`).
 
-| Analysis | Configuration | Run command | Main output | Requires |
-|----------|---------------|-------------|-------------|----------|
-| Scenarios S1–S4 (+ unidirectional) | `settings_s{1..4}.toml`, `settings_s{1..4}_uni.toml` | `examples\illustrative_example\run_all.bat` | `results/illustrative_example/s{1..4}/`, `…_uni/`, `comparison.csv` | HiGHS |
-| Scenario comparison figure | S1–S4 KPIs | `python examples/illustrative_example/plot_comparison.py` | `results/illustrative_example/figures/comparison.{pdf,svg,png}` | S1–S4; `[paper]` |
-| 4-day time-series detail | S3 excerpt 2026-02-12…16 | `python examples/illustrative_example/plot_detail.py results/illustrative_example/s3 --start 2026-02-12 --end 2026-02-16 --output-name detail_s3_excerpt` | `results/illustrative_example/figures/detail_s3_excerpt.{pdf,svg,png}` | S3; `[paper]` |
-| Sensitivity (η, c_cyc, DA/ID forecast error) | regenerated from `sensitivity/make_configs.py` (S3 base) | `examples\illustrative_example\sensitivity\run_sensitivity.bat` | `results/illustrative_example/sensitivity/figures/sensitivity.{pdf,svg,png}` | HiGHS; `[paper]` |
-| Scalability (horizon, flexibility) | `computational_requirements/*` sweeps (S2/S3) | `examples\illustrative_example\computational_requirements\run_computational_requirements.bat` | `results/illustrative_example/computational_requirements/figures/computational_requirements.{pdf,png}` | HiGHS; Gurobi optional (12/24 runs skipped without it); `[paper]` |
-| Monthly runtime overview | S1–S4 step diagnostics | `python examples/illustrative_example/computational_requirements/summarize_month_runtimes.py` | `results/illustrative_example/computational_requirements/month_runtimes/month_runtimes.{csv,tex}` | S1–S4 |
-| Capability ablation | `ablation/configs/*.toml` | `examples\illustrative_example\ablation\run_ablation.bat` | `results/illustrative_example/ablation/ablation_table.{csv,md,tex}`, `fallback_dependence.csv` | HiGHS |
-| Reliability table (76 runs) | `feasibility/configs/settings_s{3,4}_{mar,apr}.toml` + existing runs | `examples\illustrative_example\feasibility\run_feasibility.bat` (rebuilds the table automatically) | `results/illustrative_example/feasibility/reliability_table.{csv,tex}` | S1–S4 (+uni), scalability sweeps, sensitivity; HiGHS |
-| Fallback-event table | — (reads S3/S4 dispatch) | `python examples/illustrative_example/feasibility/build_fallback_events.py` | `results/illustrative_example/feasibility/fallback_events.csv`, `fallback_events_table.tex` | S3, S4 |
-| Reserve stress test | — (reads S3/S4 dispatch) | `python examples/illustrative_example/feasibility/stress_test_reserve.py` | `results/illustrative_example/feasibility/stress_test_{steps,summary}.csv`, `stress_test_table.tex` | S3, S4 |
-| Imbalance vs. FCR activation | — (reads S3/S4 dispatch) | `python examples/illustrative_example/feasibility/imbalance_vs_activation.py` | `results/illustrative_example/feasibility/imbalance_vs_activation_{events,summary}.csv`, `…_table.tex` | S3, S4 |
-| Wholesale reference (S0*) | — (reuses S1–S4 outputs) | `examples\illustrative_example\wholesale_reference\run_wholesale.bat` | `results/illustrative_example/wholesale_reference/comparison_s0star.csv` + figure | S1–S4; `[paper]` |
-| Vehicle-level disaggregation | S3 excerpt 2026-02-12…16 | `examples\illustrative_example\disaggregation\run_disaggregation.bat` | `results/illustrative_example/disaggregation/figures/disaggregation_4day.{pdf,svg,png}` | S3; HiGHS; `[paper]` |
-| FCR throughput verification | — (reads S3/S4 dispatch) | `python examples/illustrative_example/fcr_throughput/verify_fcr_throughput.py --quantiles-file <file>` | `results/illustrative_example/fcr_throughput/fcr_throughput_verification.{csv,tex}` | S3, S4; external droop-quantile file (not in repo) |
+| # | Analysis | Configuration | Run command | Main output | Requires |
+|---|----------|---------------|-------------|-------------|----------|
+| 1 | Scenarios S1–S4 (+ unidirectional) | `settings_s{1..4}.toml`, `settings_s{1..4}_uni.toml` | `examples\illustrative_example\run_all.bat` | `results/illustrative_example/s{1..4}/`, `…_uni/`, `comparison.csv` | HiGHS |
+| 2 | Scenario comparison figure | S1–S4 KPIs | `python examples/illustrative_example/plot_comparison.py` | `results/illustrative_example/figures/comparison.{pdf,svg,png}` | 1; `[paper]` |
+| 3 | 4-day time-series detail | S3 excerpt 2026-02-12…16 | `python examples/illustrative_example/plot_detail.py results/illustrative_example/s3 --start 2026-02-12 --end 2026-02-16 --output-name detail_s3_excerpt` | `results/illustrative_example/figures/detail_s3_excerpt.{pdf,svg,png}` | 1 (S3); `[paper]` |
+| 4 | Sensitivity (η, c_cyc, DA/ID forecast error) | regenerated from `sensitivity/make_configs.py` (S3 base) | `examples\illustrative_example\sensitivity\run_sensitivity.bat` | `results/illustrative_example/sensitivity/figures/sensitivity.{pdf,svg,png}` | HiGHS; `[paper]` |
+| 5 | Scalability (horizon, flexibility) | `computational_requirements/*` sweeps (S2/S3) | `examples\illustrative_example\computational_requirements\run_computational_requirements.bat` | `results/illustrative_example/computational_requirements/figures/computational_requirements.{pdf,png}` | HiGHS; Gurobi optional (12/24 runs skipped without it); `[paper]` |
+| 6 | Monthly runtime overview | S1–S4 step diagnostics | `python examples/illustrative_example/computational_requirements/summarize_month_runtimes.py` | `results/illustrative_example/computational_requirements/month_runtimes/month_runtimes.{csv,tex}` | 1 |
+| 7 | Capability ablation | `ablation/configs/*.toml` | `examples\illustrative_example\ablation\run_ablation.bat` | `results/illustrative_example/ablation/ablation_table.{csv,md,tex}`, `fallback_dependence.csv` | HiGHS |
+| 8 | Reliability table (76 runs) | `feasibility/configs/settings_s{3,4}_{mar,apr}.toml` + existing runs | `examples\illustrative_example\feasibility\run_feasibility.bat` (rebuilds the table automatically) | `results/illustrative_example/feasibility/reliability_table.{csv,tex}` | 1 (+uni), 5, 4; HiGHS |
+| 9 | Fallback-event table | — (reads S3/S4 dispatch) | `python examples/illustrative_example/feasibility/build_fallback_events.py` | `results/illustrative_example/feasibility/fallback_events.csv`, `fallback_events_table.tex` | 1 (S3, S4) |
+| 10 | Reserve stress test | — (reads S3/S4 dispatch) | `python examples/illustrative_example/feasibility/stress_test_reserve.py` | `results/illustrative_example/feasibility/stress_test_{steps,summary}.csv`, `stress_test_table.tex` | 1 (S3, S4) |
+| 11 | Imbalance vs. FCR activation | — (reads S3/S4 dispatch) | `python examples/illustrative_example/feasibility/imbalance_vs_activation.py` | `results/illustrative_example/feasibility/imbalance_vs_activation_{events,summary}.csv`, `…_table.tex` | 1 (S3, S4) |
+| 12 | Wholesale reference (S0*) | — (reuses S1–S4 outputs) | `examples\illustrative_example\wholesale_reference\run_wholesale.bat` | `results/illustrative_example/wholesale_reference/comparison_s0star.csv` + figure | 1; `[paper]` |
+| 13 | Vehicle-level disaggregation | S3 excerpt 2026-02-12…16 | `examples\illustrative_example\disaggregation\run_disaggregation.bat` | `results/illustrative_example/disaggregation/figures/disaggregation_4day.{pdf,svg,png}` | 1 (S3); HiGHS; `[paper]` |
+| 14 | FCR throughput verification | — (reads S3/S4 dispatch) | `python examples/illustrative_example/fcr_throughput/verify_fcr_throughput.py --quantiles-file <file>` | `results/illustrative_example/fcr_throughput/fcr_throughput_verification.{csv,tex}` | 1 (S3, S4); external droop-quantile file (not in repo) |
 
-## S4 forecast calibration
+The "Requires" column references other analyses by their number; `1` is the base
+S1–S4 run that nearly everything builds on.
+
+## Background concepts
+
+Three cross-cutting concepts the analyses below refer to.
+
+### S4 forecast calibration
 
 S4 models imperfect price foresight synthetically, without any external forecast
 CSV. Each scheduled market carries a `forecast_error` block that perturbs only
@@ -99,10 +105,10 @@ day-ahead auction result has been published — derived from the DA auction cale
 closure + `publication_offset_minutes`, default 45, independent of the trading mode) — the
 MPC decides on the realized day-ahead price for that interval instead of the perturbed
 forecast. The intraday forecast error is unaffected (day-ahead only). The capability
-ablation (`ablation/`) uses it to compare the gate-closure binding under imperfect
+ablation (analysis 7) uses it to compare the gate-closure binding under imperfect
 foresight; see that folder's README.
 
-## Modelling note: FCR activation energy and reBAP
+### Modelling note: FCR activation energy and reBAP
 
 FCR activation changes the fleet's grid power flow relative to its scheduled
 DA/ID position. This deviation — `p_droop = -droop_signal × x_fcr` in the
@@ -128,7 +134,7 @@ market (which would reduce reBAP exposure), deadband utilization and
 permitted over-fulfilment (up to 120 %) for SoC steering during delivery,
 and pooling across several depots.
 
-## Feasibility diagnostics
+### Feasibility diagnostics
 
 The rolling-horizon fallback can depart from the scheduled, market-balanced plan
 in three distinct ways. These are reported as separate diagnostics so that
@@ -158,20 +164,24 @@ the fallback uses imbalance only — the state is never clipped and the band is
 never relaxed — so clipping and slack stay at zero (guarded by the regression
 test).
 
-## How to run
+## Analyses in detail
 
-From the repository root (activated environment):
+The numbers match the "Analyses at a glance" table above.
+
+### 1. Scenarios S1–S4 (+ unidirectional companions)
+
+The runner executes S1 → S4 and their unidirectional companions S1_uni → S4_uni
+sequentially via `python -m flex_dep_opt run-sim / run-post` (the same entry
+point as `run_quickstart.sh`), aborts on the first failure, and wall-clock-times
+each scenario. Expect **~30–45 min per scenario**, i.e. ~4–6 h for all eight,
+with HiGHS.
 
 ```bash
 bash examples/illustrative_example/run_all.sh     # Linux/macOS/Git Bash
 examples\illustrative_example\run_all.bat         # Windows cmd
 ```
 
-The runner executes S1 → S4 and their unidirectional companions S1_uni → S4_uni
-sequentially via `python -m flex_dep_opt run-sim / run-post` (the same entry
-point as `run_quickstart.sh`), aborts on the first failure, and wall-clock-times
-each scenario. Expect **~30–45 min per scenario**, i.e. ~4–6 h for all eight,
-with HiGHS. All outputs land in `results/illustrative_example/`:
+All outputs land in `results/illustrative_example/`:
 
 ```
 results/illustrative_example/
@@ -197,26 +207,34 @@ python -m flex_dep_opt run-sim  --config examples/illustrative_example/settings_
 python -m flex_dep_opt run-post --config examples/illustrative_example/settings_s2.toml --run-dir results/illustrative_example/s2
 ```
 
-## Paper figures
+### 2. Scenario comparison figure
 
-All figure scripts need the optional plotting extra: `pip install -e .[paper]`
+Two-panel bar chart S1–S4 (170 mm): (a) gross profit vs. static-price charging in
+EUR and %, (b) stacked cashflow composition per market.
 
 ```bash
-# Two-panel bar chart S1-S4 (170 mm): (a) gross profit vs. static price charging
-# in EUR and %, (b) stacked cashflow composition per market
 python examples/illustrative_example/plot_comparison.py
+```
 
-# 4-day time-series detail (positions, energy state in band, cumulative profit),
-# cut from the monthly S3 run as a true excerpt (end-exclusive, local-time window;
-# requires the S3 run from run_all.sh). The run directory is the positional argument;
-# --output-name sets the figure's base filename:
+Prerequisites: the S1–S4 runs (analysis 1) and `[paper]`.
+Output: `results/illustrative_example/figures/comparison.{pdf,svg,png}`.
+
+### 3. 4-day time-series detail
+
+4-day time-series detail (positions, energy state in band, cumulative profit), cut
+from the monthly S3 run as a true excerpt (end-exclusive, local-time window). The
+run directory is the positional argument; `--output-name` sets the figure's base
+filename.
+
+```bash
 python examples/illustrative_example/plot_detail.py results/illustrative_example/s3 --start 2026-02-12 --end 2026-02-16 --output-name detail_s3_excerpt
 ```
 
-The figure is written to `results/illustrative_example/figures/detail_s3_excerpt.{pdf,svg,png}`
+Prerequisites: the S3 run (analysis 1) and `[paper]`.
+Output: `results/illustrative_example/figures/detail_s3_excerpt.{pdf,svg,png}`
 (`--output-name` defaults to `detail_4day`, used by the bundled quick-start detail run).
 
-### Sensitivity figure
+### 4. Sensitivity figure
 
 Four-panel one-parameter-at-a-time sensitivity of the S3 gross-profit advantage
 (charging efficiency, battery-cycling cost, DA/ID forecast-error level). The
@@ -228,41 +246,21 @@ bash examples/illustrative_example/sensitivity/run_sensitivity.sh   # Linux/macO
 examples\illustrative_example\sensitivity\run_sensitivity.bat       # Windows cmd
 ```
 
-Output: `results/illustrative_example/sensitivity/figures/sensitivity.{pdf,svg,png}`.
-See `sensitivity/README.md` for the swept grids, the `k → sigma` calibration and
-the standalone steps.
+Output: `results/illustrative_example/sensitivity/figures/sensitivity.{pdf,svg,png}`
+(the figure needs `[paper]`). See `sensitivity/README.md` for the swept grids, the
+`k → sigma` calibration and the standalone steps.
 
-### Disaggregation figure
-
-Three-panel individual-vehicle feasibility check on a 4-day excerpt
-(2026-02-12 to 2026-02-16, end-exclusive) of the monthly S3 run
-(aggregate-vs-summed tracking, per-vehicle power composition, per-vehicle SoC).
-The runner requires the monthly S3 run (`run_all.sh`), solves the per-vehicle
-tracking LP (**seconds** with HiGHS) on the window, computes the month-wide band
-diagnostics and renders the figure:
-
-```bash
-bash examples/illustrative_example/disaggregation/run_disaggregation.sh   # Linux/macOS/Git Bash
-examples\illustrative_example\disaggregation\run_disaggregation.bat       # Windows cmd
-```
-
-Output: `results/illustrative_example/disaggregation/figures/disaggregation_4day.{pdf,svg,png}`.
-See `disaggregation/README.md` for what is checked and the expected result.
-
-### Computational requirements figure
+### 5. Scalability (computational requirements)
 
 Two-panel scalability analysis of the per-step MPC runtime: (a) over the MPC
 horizon length (S2, S3) and (b) over the flexibility scaling factor k (S3), per
 solver, with model size on a secondary axis. Driven by the per-step diagnostics
-(`step_diagnostics.csv`) the workflow now writes for every run:
+(`step_diagnostics.csv`) the workflow writes for every run:
 
 ```bash
 bash examples/illustrative_example/computational_requirements/run_computational_requirements.sh   # Linux/macOS/Git Bash
 examples\illustrative_example\computational_requirements\run_computational_requirements.bat        # Windows cmd
 ```
-
-Output: `results/illustrative_example/computational_requirements/figures/computational_requirements.{pdf,png}`.
-See `computational_requirements/README.md` for the sweeps, options and output columns.
 
 The two sweeps comprise 24 runs: the horizon sweep (S2/S3 × 4 horizons × 2 solvers
 = 16) and the flexibility-scaling sweep (4 factors × 2 solvers = 8). Half of them
@@ -270,7 +268,27 @@ The two sweeps comprise 24 runs: the horizon sweep (S2/S3 × 4 horizons × 2 sol
 automatically when none is available. The other 12 use HiGHS, as does every other
 analysis in this folder.
 
-### Capability ablation
+Output: `results/illustrative_example/computational_requirements/figures/computational_requirements.{pdf,png}`
+(the figure needs `[paper]`). See `computational_requirements/README.md` for the
+sweeps, options and output columns.
+
+### 6. Monthly runtime overview
+
+Per-step runtime and model-size summary of the one-month scenarios S1–S4, read
+from their `step_diagnostics.csv`. Reports, per scenario, the total runtime and
+step count (with/without warm-up), the per-step time split (build/solve/other),
+the median model size and the PASS2 count.
+
+```bash
+python examples/illustrative_example/computational_requirements/summarize_month_runtimes.py
+# optionally simulate the scenarios sequentially first:
+python examples/illustrative_example/computational_requirements/summarize_month_runtimes.py --run --solver highs
+```
+
+Prerequisites: the S1–S4 runs (analysis 1, unless `--run` is passed).
+Output: `results/illustrative_example/computational_requirements/month_runtimes/month_runtimes.{csv,tex}`.
+
+### 7. Capability ablation
 
 Quantifies the contribution of individual framework capabilities by removing one
 capability at a time from a reference scenario on identical inputs (February 2026):
@@ -295,23 +313,7 @@ That early abort is the expected result: the runner logs it, still runs `run-pos
 on the partial outputs and continues the batch, whereas any other run aborting is
 treated as a failure.
 
-## Monthly runtime overview
-
-Per-step runtime and model-size summary of the one-month scenarios S1–S4, read
-from their `step_diagnostics.csv`. Reports, per scenario, the total runtime and
-step count (with/without warm-up), the per-step time split (build/solve/other),
-the median model size and the PASS2 count.
-
-```bash
-python examples/illustrative_example/computational_requirements/summarize_month_runtimes.py
-# optionally simulate the scenarios sequentially first:
-python examples/illustrative_example/computational_requirements/summarize_month_runtimes.py --run --solver highs
-```
-
-Prerequisites: the S1–S4 runs from `run_all.sh` (unless `--run` is passed).
-Output: `results/illustrative_example/computational_requirements/month_runtimes/month_runtimes.{csv,tex}`.
-
-## Reliability analysis
+### 8. Reliability analysis
 
 Groups all simulation configurations by varied dimension and reports, per
 dimension, how often the rolling-horizon fallback is used (PASS2 fraction,
@@ -354,7 +356,7 @@ timing, so only their median-time cell reads "n/a".
 Output: `results/illustrative_example/feasibility/per_run_diagnostics.csv` and
 `reliability_table.{csv,tex}`. See `feasibility/README.md` and `feasibility/RUN_PLAN.md`.
 
-## Fallback-event table
+### 9. Fallback-event table
 
 One row per imbalance-fallback (PASS2) step across the given runs, tracing the
 cause (solver termination class) and magnitude (FCR activation, imbalance volume
@@ -367,11 +369,11 @@ python examples/illustrative_example/feasibility/build_fallback_events.py \
     --runs S3=results/illustrative_example/s3 S4=results/illustrative_example/s4
 ```
 
-Prerequisites: the S3 and S4 runs (default). Output (default `--output-dir`):
+Prerequisites: the S3 and S4 runs (analysis 1). Output (default `--output-dir`):
 `results/illustrative_example/feasibility/fallback_events.csv` and
 `fallback_events_table.tex`.
 
-## Reserve stress test
+### 10. Reserve stress test
 
 Ex-post reserve-deliverability check: starting from the committed energy state at
 every FCR-covered step, it asks whether a synthetic sustained full activation held
@@ -385,11 +387,11 @@ python examples/illustrative_example/feasibility/stress_test_reserve.py \
     --runs S3=results/illustrative_example/s3 --windows 15 30
 ```
 
-Prerequisites: the S3 and S4 runs (default). Output (default `--output-dir`):
+Prerequisites: the S3 and S4 runs (analysis 1). Output (default `--output-dir`):
 `results/illustrative_example/feasibility/stress_test_steps.csv`,
 `stress_test_summary.csv` and `stress_test_table.tex`.
 
-## Imbalance vs. FCR activation
+### 11. Imbalance vs. FCR activation
 
 Quantifies, ex post from the committed dispatch, what share of the reported FCR
 activation energy is physically delivered by the depot versus compensated through
@@ -402,11 +404,11 @@ python examples/illustrative_example/feasibility/imbalance_vs_activation.py \
     --runs S3=results/illustrative_example/s3
 ```
 
-Prerequisites: the S3 and S4 runs (default). Output (default `--output-dir`):
+Prerequisites: the S3 and S4 runs (analysis 1). Output (default `--output-dir`):
 `results/illustrative_example/feasibility/imbalance_vs_activation_events.csv`,
 `imbalance_vs_activation_summary.csv` and `imbalance_vs_activation_table.tex`.
 
-## Wholesale reference
+### 12. Wholesale reference
 
 Re-expresses the uncontrolled-charging reference S0 against wholesale day-ahead
 prices (S0*) to separate the retail-vs-wholesale spread from the flexibility /
@@ -418,11 +420,29 @@ bash examples/illustrative_example/wholesale_reference/run_wholesale.sh   # Linu
 examples\illustrative_example\wholesale_reference\run_wholesale.bat       # Windows cmd
 ```
 
-Prerequisites: the S1–S4 runs from `run_all.sh`. Output:
+Prerequisites: the S1–S4 runs (analysis 1). Output:
 `results/illustrative_example/wholesale_reference/comparison_s0star.csv` and the
 appendix figure (the figure step needs `[paper]`). See `wholesale_reference/README.md`.
 
-## FCR throughput verification
+### 13. Vehicle-level disaggregation
+
+Three-panel individual-vehicle feasibility check on a 4-day excerpt
+(2026-02-12 to 2026-02-16, end-exclusive) of the monthly S3 run
+(aggregate-vs-summed tracking, per-vehicle power composition, per-vehicle SoC).
+The runner requires the monthly S3 run (analysis 1), solves the per-vehicle
+tracking LP (**seconds** with HiGHS) on the window, computes the month-wide band
+diagnostics and renders the figure:
+
+```bash
+bash examples/illustrative_example/disaggregation/run_disaggregation.sh   # Linux/macOS/Git Bash
+examples\illustrative_example\disaggregation\run_disaggregation.bat       # Windows cmd
+```
+
+Output: `results/illustrative_example/disaggregation/figures/disaggregation_4day.{pdf,svg,png}`
+(the figure needs `[paper]`). See `disaggregation/README.md` for what is checked
+and the expected result.
+
+### 14. FCR throughput verification
 
 Checks the hidden-FCR cycling-throughput approximation used in the optimization
 against the true second-by-second throughput reconstructed from the 1 Hz
@@ -434,11 +454,11 @@ python examples/illustrative_example/fcr_throughput/verify_fcr_throughput.py \
     --quantiles-file path/to/droop_quantiles_2026-01-29_2026-03-01.csv
 ```
 
-Prerequisites: the S3 and S4 runs (reads their `dispatch.csv` / `kpis.csv`), **and**
-a droop-quantile table passed via `--quantiles-file`. That table is a per-15-min
-set of sorted quantiles of the normalized FCR activation; it is **not** in this
-repository. It is produced from the 1 Hz frequency series by `droop_quantiles.py`
-in the separate `netztransparenz-crawler` repository, e.g.
+Prerequisites: the S3 and S4 runs (analysis 1; reads their `dispatch.csv` /
+`kpis.csv`), **and** a droop-quantile table passed via `--quantiles-file`. That
+table is a per-15-min set of sorted quantiles of the normalized FCR activation; it
+is **not** in this repository. It is produced from the 1 Hz frequency series by
+`droop_quantiles.py` in the separate `netztransparenz-crawler` repository, e.g.
 `python droop_quantiles.py --start 2026-01-29 --end 2026-03-01 --out output/ --quantiles 256`.
 Output: `results/illustrative_example/fcr_throughput/fcr_throughput_verification.{csv,tex}`.
 See `fcr_throughput/README.md`.
