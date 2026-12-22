@@ -66,7 +66,8 @@ except ImportError:
 DEFAULT_RUN_DIR = Path("results/illustrative_example/detail_4day")
 LOCAL_TZ = "Europe/Berlin"
 
-IMB_COLOR = "#7850A0"  # reBAP purple
+IMB_COLOR = "#D4007A"  # reBAP magenta — kept far from the DA blue so the
+# translucent "surplus" bars stay distinct from translucent "DA sell"
 SELL_ALPHA = 0.35  # translucent = sell, solid = buy
 REFERENCE_PEAK_COLOR = "#444444"  # grid-limit line, matches the disaggregation figure
 
@@ -248,10 +249,10 @@ def main() -> int:
     handles_pos = []
     _draw_positions(ax_pos, handles_pos)
 
-    # Zoom inset: the droop activation is tiny (tens of kW) against the
-    # ±x_fcr band and stacked on top of the DA/ID/reBAP bars — magnify the
-    # 6 h window where the activation is largest relative to the stacked
-    # bar extent (the y-limit the inset needs), so the FCR bars stay visible.
+    # Zoom inset: the imbalance (reBAP) settlement and the droop activation are
+    # tiny (tens of kW) against the ±x_fcr band and the DA/ID bars — magnify the
+    # 6 h window around the largest reBAP bar (the fallback where FCR activation
+    # forces an imbalance settlement) so those bars stay legible.
     # Called after tight_layout: the inset sticks out above (e) and would
     # otherwise blow up the inter-panel spacing.
     def _add_zoom_inset():
@@ -267,23 +268,37 @@ def main() -> int:
         stack_neg += np.clip(v, None, 0)
 
         droop_abs = np.abs(np.nan_to_num(droop.to_numpy(dtype=float)))
-        half = pd.Timedelta(hours=3)
-        best_score = -1.0
-        for t_c in x[droop_abs > 0]:
-            w0 = max(t_c - half, x[0])
-            w1 = min(w0 + 2 * half, x[-1])
-            w0 = w1 - 2 * half
-            in_w = (x >= w0) & (x <= w1)
-            y_ext = max(
-                float(stack_pos[in_w].max(initial=0.0)), float(-stack_neg[in_w].min(initial=0.0)), 40.0
-            )
-            score = float(droop_abs[in_w].sum()) / y_ext
-            if score > best_score:
-                best_score, t0, t1, y_zoom = score, w0, w1, 1.15 * y_ext
+        half = pd.Timedelta(hours=0.75)
+        # Centre the inset on the single largest reBAP (imbalance) bar — the
+        # fallback step where FCR activation forces an imbalance settlement —
+        # falling back to the largest droop activation if no reBAP bar is shown.
+        if "p_rebap_kw" in dispatch.columns:
+            focus_abs = np.abs(np.nan_to_num(dispatch["p_rebap_kw"].to_numpy(dtype=float)))
+        else:
+            focus_abs = np.zeros(len(dispatch))
+        if focus_abs.max() <= 0.0:
+            focus_abs = droop_abs
+        t_c = x[int(focus_abs.argmax())]
+        t0 = max(t_c - half, x[0])
+        t1 = min(t0 + 2 * half, x[-1])
+        t0 = t1 - 2 * half
+        in_w = (x >= t0) & (x <= t1)
+        # Scale the inset to the reBAP/droop detail, not the much larger DA/ID
+        # trading bars (which clip at the inset edge), so the small imbalance
+        # settlement bars stay legible.
+        focus_ext = max(
+            float(droop_abs[in_w].max(initial=0.0)), float(focus_abs[in_w].max(initial=0.0)), 20.0
+        )
+        y_zoom = 1.4 * focus_ext
 
         # placed above the panel (in the gap to (d) and the free lower part
-        # of (d)) so it does not cover any bars in (e)
-        axins = ax_pos.inset_axes([0.36, 1.08, 0.22, 0.68])
+        # of (d)) so it does not cover any bars in (e); centred horizontally
+        # over the magnified window so the connector lines stay short wherever
+        # the activation happens to fall within the shown range
+        win_w = 0.22
+        frac = float((t0 + (t1 - t0) / 2 - x[0]) / (x[-1] - x[0]))
+        left = min(max(frac - win_w / 2, 0.02), 1.0 - win_w - 0.02)
+        axins = ax_pos.inset_axes([left, 1.08, win_w, 0.68])
         _draw_positions(axins)
         axins.set_xlim(t0, t1)
         axins.set_ylim(-y_zoom, y_zoom)
@@ -298,8 +313,6 @@ def main() -> int:
         handles_pos.append(
             Patch(facecolor=mcolors.to_rgba(MARKET_COLORS["FCR"], 0.18), label="FCR capacity (±)")
         )
-    # reBAP entries go last in the legend (rightmost column), after FCR
-    handles_pos.sort(key=lambda h: h.get_label().startswith("reBAP"))
     ax_pos.set_ylabel("Committed positions (kW)")
     ax_pos.margins(y=0.15)
 
@@ -316,22 +329,25 @@ def main() -> int:
         # zoom inset that sticks out of the panel
         ax.set_title(label, fontsize=BASE_FONT_PT, loc="left", y=1.0, fontweight="bold")
 
-    # collected legend above all panels
-    legend_handles = [
+    # collected legend above all panels, laid out as six fixed columns:
+    #   1: price series             2: bands + reference peak
+    #   3: DA sell/buy              4: ID sell/buy
+    #   5: FCR capacity/activation  6: reBAP deficit/surplus
+    price_handles = [
         plt.Line2D([], [], color=MARKET_COLORS[code], lw=1.3, label=f"{code} price")
         for code in ("DA", "ID")
         if code in prices
     ]
     if fcr_prices is not None:
-        legend_handles.append(
+        price_handles.append(
             plt.Line2D([], [], color=MARKET_COLORS["FCR"], lw=1.3, label="FCR capacity price")
         )
-    legend_handles += [
+    band_handles = [
         Patch(facecolor=BAND_GRAY, label="Power/energy bounds"),
         plt.Line2D([], [], color="black", lw=1.2, label="Optimized schedule"),
     ]
     if reference_peak is not None:
-        legend_handles.append(
+        band_handles.append(
             plt.Line2D(
                 [],
                 [],
@@ -341,7 +357,29 @@ def main() -> int:
                 label="Reference peak (=grid limit)",
             )
         )
-    legend_handles += [*handles_pos]
+    # the position patches were created (with their exact colors/alpha) while
+    # drawing panel (e); pick them out by label to arrange into fixed columns
+    pos_by_label = {h.get_label(): h for h in handles_pos}
+
+    def _col(*labels):
+        return [pos_by_label[lbl] for lbl in labels if lbl in pos_by_label]
+
+    columns = [
+        price_handles,
+        band_handles,
+        _col("DA sell", "DA buy"),
+        _col("ID sell", "ID buy"),
+        _col("FCR capacity (±)", "FCR activation"),
+        _col("reBAP deficit", "reBAP surplus"),
+    ]
+    # matplotlib fills the legend column-major; pad every column to the tallest
+    # with invisible handles so each list above lands in its own column.
+    nrows = max(len(col) for col in columns)
+    legend_handles = []
+    for col in columns:
+        legend_handles += col + [
+            Patch(facecolor="none", edgecolor="none", label="") for _ in range(nrows - len(col))
+        ]
     fig.legend(
         handles=legend_handles,
         loc="upper center",
