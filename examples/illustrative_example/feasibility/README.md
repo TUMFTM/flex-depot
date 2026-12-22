@@ -32,6 +32,18 @@ verify data  ->  run the 4 new months  ->  extract diagnostics  ->  build reliab
 All Python entry points assume the repo venv and `PYTHONPATH=src`, e.g.
 `PYTHONPATH=src .venv/Scripts/python.exe examples/illustrative_example/feasibility/extract_diagnostics.py`.
 
+## Further ex-post feasibility checks
+
+Two additional checks read the committed S3/S4 dispatch (no re-solve) and write
+their outputs next to the reliability table under
+`results/illustrative_example/feasibility/`; both default to S3 and S4 (override
+with `--runs LABEL=run_dir …`):
+
+- **Reserve stress test** — tests whether a synthetic sustained full FCR activation held over a 15- and a 30-minute window would push the battery energy outside its hard band at any FCR-covered step.
+  `python examples/illustrative_example/feasibility/stress_test_reserve.py`
+- **Imbalance vs. FCR activation** — quantifies what share of the reported FCR activation energy is physically delivered by the depot versus compensated through the imbalance (reBAP) mechanism at fallback steps.
+  `python examples/illustrative_example/feasibility/imbalance_vs_activation.py`
+
 ## Files
 
 | File | Role |
@@ -45,6 +57,8 @@ All Python entry points assume the repo venv and `PYTHONPATH=src`, e.g.
 | `build_reliability_table.py` → `reliability_table.csv/.tex`, `reliability_table_caption.txt` | grouped reliability table |
 | `run_disaggregation_feasibility.sh`/`.bat`, `summarize_disaggregation.py` → `disaggregation_feasibility.csv` | per-vehicle feasibility share |
 | `internal_economic_sanity_check.py` → `internal_economic_sanity_check.csv` | INTERNAL economic cross-check |
+| `stress_test_reserve.py` → `stress_test_{steps,summary}.csv`, `stress_test_table.tex` | ex-post reserve-deliverability stress test |
+| `imbalance_vs_activation.py` → `imbalance_vs_activation_{events,summary}.csv`, `..._table.tex` | physical delivery vs. reBAP compensation of FCR activation |
 | `REPORT.md` | findings, what remains to run, anomalies, open decisions |
 
 **Generated outputs live under `results/illustrative_example/feasibility/`** (next to the

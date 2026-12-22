@@ -56,11 +56,12 @@ figure scripts need the optional plotting extra (`pip install -e .[paper]`).
 | 7 | Capability ablation | `ablation/configs/*.toml` | `examples\illustrative_example\ablation\run_ablation.bat` | `results/illustrative_example/ablation/ablation_table.{csv,md,tex}`, `fallback_dependence.csv` | HiGHS |
 | 8 | Reliability table (76 runs) | `feasibility/configs/settings_s{3,4}_{mar,apr}.toml` + existing runs | `examples\illustrative_example\feasibility\run_feasibility.bat` (rebuilds the table automatically) | `results/illustrative_example/feasibility/reliability_table.{csv,tex}` | 1 (+uni), 5, 4; HiGHS |
 | 9 | Fallback-event table | — (reads S3/S4 dispatch) | `python examples/illustrative_example/feasibility/build_fallback_events.py` | `results/illustrative_example/feasibility/fallback_events.csv`, `fallback_events_table.tex` | 1 (S3, S4) |
-| 10 | Reserve stress test | — (reads S3/S4 dispatch) | `python examples/illustrative_example/feasibility/stress_test_reserve.py` | `results/illustrative_example/feasibility/stress_test_{steps,summary}.csv`, `stress_test_table.tex` | 1 (S3, S4) |
-| 11 | Imbalance vs. FCR activation | — (reads S3/S4 dispatch) | `python examples/illustrative_example/feasibility/imbalance_vs_activation.py` | `results/illustrative_example/feasibility/imbalance_vs_activation_{events,summary}.csv`, `…_table.tex` | 1 (S3, S4) |
-| 12 | Wholesale reference (S0*) | — (reuses S1–S4 outputs) | `examples\illustrative_example\wholesale_reference\run_wholesale.bat` | `results/illustrative_example/wholesale_reference/comparison_s0star.csv` + figure | 1; `[paper]` |
-| 13 | Vehicle-level disaggregation | S3 excerpt 2026-02-12…16 | `examples\illustrative_example\disaggregation\run_disaggregation.bat` | `results/illustrative_example/disaggregation/figures/disaggregation_4day.{pdf,svg,png}` | 1 (S3); HiGHS; `[paper]` |
-| 14 | FCR throughput verification | — (reads S3/S4 dispatch) | `python examples/illustrative_example/fcr_throughput/verify_fcr_throughput.py --quantiles-file <file>` | `results/illustrative_example/fcr_throughput/fcr_throughput_verification.{csv,tex}` | 1 (S3, S4); external droop-quantile file (not in repo) |
+| 10 | Wholesale reference (S0*) | — (reuses S1–S4 outputs) | `examples\illustrative_example\wholesale_reference\run_wholesale.bat` | `results/illustrative_example/wholesale_reference/comparison_s0star.csv` + figure | 1; `[paper]` |
+| 11 | Vehicle-level disaggregation | S3 excerpt 2026-02-12…16 | `examples\illustrative_example\disaggregation\run_disaggregation.bat` | `results/illustrative_example/disaggregation/figures/disaggregation_4day.{pdf,svg,png}` | 1 (S3); HiGHS; `[paper]` |
+| 12 | FCR throughput verification | — (reads S3/S4 dispatch) | `python examples/illustrative_example/fcr_throughput/verify_fcr_throughput.py --quantiles-file <file>` | `results/illustrative_example/fcr_throughput/fcr_throughput_verification.{csv,tex}` | 1 (S3, S4); external droop-quantile file (not in repo) |
+
+Two further ex-post feasibility checks (reserve stress test, imbalance vs. FCR
+activation) are documented in [`feasibility/README.md`](feasibility/README.md).
 
 The "Requires" column references other analyses by their number; `1` is the base
 S1–S4 run that nearly everything builds on.
@@ -373,42 +374,7 @@ Prerequisites: the S3 and S4 runs (analysis 1). Output (default `--output-dir`):
 `results/illustrative_example/feasibility/fallback_events.csv` and
 `fallback_events_table.tex`.
 
-### 10. Reserve stress test
-
-Ex-post reserve-deliverability check: starting from the committed energy state at
-every FCR-covered step, it asks whether a synthetic sustained full activation held
-over a 15- and a 30-minute window would keep the battery energy inside the hard
-band, or spill (energy that would settle at the reBAP price). No re-solve.
-
-```bash
-python examples/illustrative_example/feasibility/stress_test_reserve.py
-# custom runs / windows:
-python examples/illustrative_example/feasibility/stress_test_reserve.py \
-    --runs S3=results/illustrative_example/s3 --windows 15 30
-```
-
-Prerequisites: the S3 and S4 runs (analysis 1). Output (default `--output-dir`):
-`results/illustrative_example/feasibility/stress_test_steps.csv`,
-`stress_test_summary.csv` and `stress_test_table.tex`.
-
-### 11. Imbalance vs. FCR activation
-
-Quantifies, ex post from the committed dispatch, what share of the reported FCR
-activation energy is physically delivered by the depot versus compensated through
-the imbalance (reBAP) mechanism at fallback steps.
-
-```bash
-python examples/illustrative_example/feasibility/imbalance_vs_activation.py
-# custom runs:
-python examples/illustrative_example/feasibility/imbalance_vs_activation.py \
-    --runs S3=results/illustrative_example/s3
-```
-
-Prerequisites: the S3 and S4 runs (analysis 1). Output (default `--output-dir`):
-`results/illustrative_example/feasibility/imbalance_vs_activation_events.csv`,
-`imbalance_vs_activation_summary.csv` and `imbalance_vs_activation_table.tex`.
-
-### 12. Wholesale reference
+### 10. Wholesale reference
 
 Re-expresses the uncontrolled-charging reference S0 against wholesale day-ahead
 prices (S0*) to separate the retail-vs-wholesale spread from the flexibility /
@@ -424,7 +390,7 @@ Prerequisites: the S1–S4 runs (analysis 1). Output:
 `results/illustrative_example/wholesale_reference/comparison_s0star.csv` and the
 appendix figure (the figure step needs `[paper]`). See `wholesale_reference/README.md`.
 
-### 13. Vehicle-level disaggregation
+### 11. Vehicle-level disaggregation
 
 Three-panel individual-vehicle feasibility check on a 4-day excerpt
 (2026-02-12 to 2026-02-16, end-exclusive) of the monthly S3 run
@@ -442,7 +408,7 @@ Output: `results/illustrative_example/disaggregation/figures/disaggregation_4day
 (the figure needs `[paper]`). See `disaggregation/README.md` for what is checked
 and the expected result.
 
-### 14. FCR throughput verification
+### 12. FCR throughput verification
 
 Checks the hidden-FCR cycling-throughput approximation used in the optimization
 against the true second-by-second throughput reconstructed from the 1 Hz
