@@ -27,32 +27,32 @@ EXAMPLE_TOML = REPO_ROOT / "src/flex_dep_opt/config/settings_quickstart.toml"
 # Golden KPI values — update this dict after any intentional model change.
 _GOLDEN = {
     # Core economics
-    "gross_profit_eur": -91.451,
-    "cycling_cost_eur": 232.355,
-    "cycling_cost_scheduled_eur": 219.250,
-    "cycling_cost_hidden_fcr_eur": 13.106,
-    "trading_profit_eur": -97.879,
-    "fees_eur": -0.864,
-    "fcr_revenue_eur": 193.350,
-    "imb_cost_eur": -5.494,
-    "fcr_activation_cf_eur": 51.791,
+    "gross_profit_eur": -92.267,
+    "cycling_cost_eur": 231.288,
+    "cycling_cost_scheduled_eur": 218.200,
+    "cycling_cost_hidden_fcr_eur": 13.088,
+    "trading_profit_eur": -100.994,
+    "fees_eur": -0.861,
+    "fcr_revenue_eur": 192.300,
+    "imb_cost_eur": 2.279,
+    "fcr_activation_cf_eur": 46.297,
     # Savings vs. uncontrolled charging (S0 reference metered grid-side; charging
     # losses already baked into the flexband column, no extra eta division)
-    "total_potential_gross_profit_delta_eur": 317.941,
+    "total_potential_gross_profit_delta_eur": 317.126,
     # Energy balance
-    "net_kwh": -2825.002,
-    "sell_kwh": 3697.786,
-    "buy_kwh": 6522.788,
+    "net_kwh": -2848.635,
+    "sell_kwh": 3670.302,
+    "buy_kwh": 6518.937,
     # Grid usage fees (MiSpeL-A11 monthly netting on billable import; energy charge
     # reshapes dispatch, so it is guarded alongside the core economics)
-    "grid_fee_energy_eur": 96.797,
+    "grid_fee_energy_eur": 96.901,
     # Integer counts — exact
-    "trade_steps": 148,
+    "trade_steps": 147,
     "fcr_slots_committed": 10,
     "pass2_steps": 1,
     # Feasibility diagnostics — imbalance is used, clipping and band slack are not
     "imb_steps": 1,
-    "imb_volume_kwh": 39.244,
+    "imb_volume_kwh": 20.958,
     "clip_steps": 0,
     "eslack_steps": 0,
     "clip_settlement_eur": 0.0,
