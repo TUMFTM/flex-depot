@@ -233,7 +233,8 @@ python examples/illustrative_example/plot_detail.py results/illustrative_example
 
 Prerequisites: the S3 run (analysis 1) and `[paper]`.
 Output: `results/illustrative_example/figures/detail_s3_excerpt.{pdf,svg,png}`
-(`--output-name` defaults to `detail_4day`, used by the bundled quick-start detail run).
+(`--output-name` defaults to `detail_4day`, the name used for the paper figure; the
+bundled quick-start runner writes its standalone demo figure as `quickstart` instead).
 
 ### 4. Sensitivity figure
 

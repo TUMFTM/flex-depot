@@ -20,5 +20,8 @@ set RUN_DIR=results\illustrative_example\detail_4day
 if errorlevel 1 exit /b 1
 "%PY%" -m flex_dep_opt run-post --config "%CONFIG%" --run-dir "%RUN_DIR%"
 if errorlevel 1 exit /b 1
-"%PY%" examples\illustrative_example\plot_detail.py
+REM The "detail_4day" figure name is reserved for the paper figure (S3 excerpt,
+REM see examples/illustrative_example/README.md analysis 3). This standalone
+REM quick-start demo writes its own figure as "quickstart" to avoid clobbering it.
+"%PY%" examples\illustrative_example\plot_detail.py "%RUN_DIR%" --output-name quickstart
 if errorlevel 1 exit /b 1
