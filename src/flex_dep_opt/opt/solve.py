@@ -179,7 +179,13 @@ def solve_model(
         threads=threads,
     )
 
-    results = opt.solve(model, tee=tee)
+    # Solve without auto-loading the solution: some interfaces (notably the APPSI
+    # HiGHS wrapper) raise a bare RuntimeError from inside solve() when no feasible
+    # solution exists to load, which would mask the real termination condition and
+    # surface downstream as a generic "error" rather than "infeasible". Deferring
+    # the load lets us inspect status/termination and raise SolveNotAccepted with
+    # the true condition; the solution is loaded explicitly only once accepted.
+    results = opt.solve(model, load_solutions=False, tee=tee)
 
     status_ok = results.solver.status == pyo.SolverStatus.ok
     term = results.solver.termination_condition
@@ -187,6 +193,7 @@ def solve_model(
     if not status_ok or term != pyo.TerminationCondition.optimal:
         raise SolveNotAccepted(solver_name, results.solver.status, term)
 
+    model.solutions.load_from(results)
     return results
 
 
