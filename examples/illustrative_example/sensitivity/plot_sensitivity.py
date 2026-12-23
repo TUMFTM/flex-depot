@@ -222,7 +222,7 @@ def _plot_panel(
         # line all meet there), so park the label in the empty wedge below the
         # curve and draw a thin leader to the end point.
         ax.annotate(
-            "null-skill ($k=1$)",
+            "benchmark RMSE ($k=1$)",
             xy=(1.0, float(agg["mean"].loc[1.0])),
             xytext=(0.58, 0.40),
             textcoords=ax.transAxes,
