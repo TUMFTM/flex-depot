@@ -106,3 +106,20 @@ python examples/illustrative_example/sensitivity/plot_sensitivity.py       resul
 
 The first writes `sensitivity.csv` next to the manifest; the second reads it and
 writes `figures/sensitivity.{pdf,svg,png}`.
+
+## Supplementary check: forecast diagnostics
+
+`forecast_diagnostics.py` characterises how informative the perturbed decision
+prices are (scenario S4 and the `k_DA`/`k_ID` sweeps), reporting RMSE, MAE, bias,
+correlation, a skill score against the window-mean forecast, an intraday rank
+correlation and the predicted ID–DA spread. It reads only the input price series and
+the forecast-error configs — no simulation outputs are needed — and is optional: it
+is not a prerequisite for any other analysis and is not called by any runner. Run it
+standalone from the repository root:
+
+```bash
+python examples/illustrative_example/sensitivity/forecast_diagnostics.py
+```
+
+It writes `forecast_diagnostics.{csv,tex}` and `forecast_diagnostics_per_seed.csv` to
+`results/illustrative_example/sensitivity/` and prints the table to stdout.
