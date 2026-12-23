@@ -15,13 +15,14 @@ energy state at every FCR-covered step, would a synthetic SUSTAINED FULL activat
 [E_lower, E_upper], or would it spill? Any overshoot is energy that cannot be
 physically delivered and would settle at the imbalance (reBAP) price.
 
-To isolate the *reserve headroom* (the quantity the reviewer questions), the
-scheduled arbitrage is frozen during the stress window: the battery does nothing
-but honour the activation. This directly probes whether r kWh/kW of carved-out
-headroom is enough. A full 15-minute activation draws exactly r kWh/kW battery-side,
-so at the design duration a step can only spill where the SOFT buffer was already
-intruded (reserve_slack > 0) or the band tightens; a 30-minute activation draws
-twice r and probes the graceful degradation beyond the design point. The *combined*
+By default (``--baseline schedule``) the activation is superimposed on the committed
+spot schedule of the stress window, as in operation; the energy band moves over time
+and the schedule follows it. ``--baseline frozen`` sets the scheduled power to zero
+instead, which also counts spills caused by the missing schedule. At the design
+duration a step can spill where the SOFT buffer was already intruded (reserve_slack
+> 0) or where the efficiency losses of the combined power differ from the zero-power
+assumption; a 30-minute activation draws twice r and probes the behaviour beyond the
+design point. The *combined*
 effect of the real (small) activation on top of the running schedule is already
 captured by the realised imbalance fallbacks (build_fallback_events.py).
 
@@ -32,7 +33,7 @@ Method (per starting step t0, per direction, per window W):
         dE = eta_c * p_net * dt         (charge, p_net >= 0)
         dE = p_net * dt / eta_d         (discharge, p_net < 0)
     from the committed E[t0] over the W-minute window, re-using x_fcr per step
-    (0 past the slot), with no scheduled flow (p_spot = 0).
+    (0 past the slot), on top of the selected baseline schedule.
   * up-activation discharges -> stresses the LOWER edge; down-activation charges
     -> stresses the UPPER edge. Shortfall = how far E crosses the edge (kWh).
 
@@ -112,7 +113,7 @@ def _delta_e(p_net_kw: np.ndarray, dt_h: float, eta_c: float, eta_d: float) -> n
 
 
 def stress_run(
-    scenario: str, run_dir: Path, windows_min: tuple[float, ...]
+    scenario: str, run_dir: Path, windows_min: tuple[float, ...], baseline: str = "schedule"
 ) -> tuple[pd.DataFrame, list[dict]]:
     """Stress every FCR-covered step of one run; return (per-step hits, per-window summaries)."""
     dispatch = pd.read_csv(run_dir / "dispatch.csv")
@@ -138,6 +139,12 @@ def stress_run(
     x_fcr = dispatch["x_fcr_kw"].to_numpy(dtype=float)
     n = len(dispatch)
 
+    # Committed spot power: net power without FCR activation and fallback imbalance.
+    p_spot = np.zeros(n)
+    if baseline == "schedule":
+        p_imb = dispatch["p_imb_pos_kw"].fillna(0.0) - dispatch["p_imb_neg_kw"].fillna(0.0)
+        p_spot = (dispatch["p_net_kw"] - dispatch["p_droop_kw"].fillna(0.0) - p_imb).to_numpy(dtype=float)
+
     fcr_steps = np.flatnonzero(x_fcr > 0.0)
     hit_rows: list[dict] = []
     summaries: list[dict] = []
@@ -156,8 +163,8 @@ def stress_run(
             n_stressed += 1
             idx = np.arange(t0, end)  # steps actually advanced
             for direction, droop in (("up", +1.0), ("down", -1.0)):
-                # Full sustained activation only; scheduled arbitrage frozen (p_spot = 0).
-                p_net_stress = -droop * x_fcr[idx]
+                # Full sustained activation on top of the baseline schedule.
+                p_net_stress = p_spot[idx] - droop * x_fcr[idx]
                 e_traj = e_start[t0] + np.cumsum(_delta_e(p_net_stress, dt_h, eta_c, eta_d))
                 # After advancing step k (row idx[k]) the energy is E[idx[k]+1],
                 # bounded by the next row's band edges.
@@ -192,6 +199,7 @@ def stress_run(
         summaries.append(
             {
                 "scenario": scenario,
+                "baseline": baseline,
                 "window_min": w_min,
                 "reserve_minutes": par["reserve_minutes"],
                 "fcr_steps_stressed": n_stressed,
@@ -238,6 +246,12 @@ def main() -> int:
         default=list(DEFAULT_WINDOWS_MIN),
         help="Activation windows in minutes.",
     )
+    parser.add_argument(
+        "--baseline",
+        choices=("schedule", "frozen"),
+        default="schedule",
+        help="Scheduled power during the stress window: committed spot schedule or zero.",
+    )
     parser.add_argument("--output-dir", type=Path, default=RES / "feasibility")
     args = parser.parse_args()
 
@@ -256,7 +270,7 @@ def main() -> int:
         if not (run_dir / "dispatch.csv").exists():
             print(f"skip {label}: no dispatch.csv at {run_dir}")
             continue
-        hits, summ = stress_run(label, run_dir, windows)
+        hits, summ = stress_run(label, run_dir, windows, args.baseline)
         hit_frames.append(hits)
         summaries.extend(summ)
 
