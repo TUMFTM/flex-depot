@@ -224,7 +224,7 @@ def _plot_panel(
         ax.annotate(
             "benchmark RMSE ($k=1$)",
             xy=(1.0, float(agg["mean"].loc[1.0])),
-            xytext=(0.58, 0.40),
+            xytext=(0.5, 0.2),
             textcoords=ax.transAxes,
             fontsize=SMALL_FONT_PT,
             ha="center",
