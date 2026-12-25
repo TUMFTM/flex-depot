@@ -212,8 +212,8 @@ def make_figure(result_dir: Path = DEFAULT_RESULT_DIR) -> "plt.Figure":
     ax_soc.set_ylim(-3, 103)
     ax_soc.set_ylabel("SoC (%)")
     ax_soc.set_xlabel(f"Time ({LOCAL_TZ})")
-    ax_soc.xaxis.set_major_locator(mdates.DayLocator())
-    ax_soc.xaxis.set_major_formatter(mdates.DateFormatter("%a %d.%m."))
+    ax_soc.xaxis.set_major_locator(mdates.DayLocator(tz=LOCAL_TZ))
+    ax_soc.xaxis.set_major_formatter(mdates.DateFormatter("%a %d.%m.", tz=LOCAL_TZ))
 
     for ax, label in zip((ax_track, ax_power, ax_soc), ("(a)", "(b)", "(c)")):
         ax.grid(**GRID_KW)
