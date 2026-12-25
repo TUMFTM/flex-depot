@@ -116,10 +116,16 @@ def _metrics(
 
 
 def _daily_rank_corr(forecast: np.ndarray, realized: np.ndarray, local_index: pd.DatetimeIndex) -> float:
-    """Mean over local calendar days of the within-day Spearman rank correlation."""
+    """Mean over local calendar days of the within-day Spearman rank correlation.
+
+    Spearman is the Pearson correlation of the (tie-averaged) ranks; computing it directly
+    keeps this script free of a SciPy dependency that pandas' ``method="spearman"`` would pull in.
+    """
     df = pd.DataFrame({"f": forecast, "y": realized}, index=local_index)
     corrs = [
-        day["f"].corr(day["y"], method="spearman") for _, day in df.groupby(df.index.date) if len(day) >= 2
+        np.corrcoef(day["f"].rank(), day["y"].rank())[0, 1]
+        for _, day in df.groupby(df.index.date)
+        if len(day) >= 2
     ]
     return float(np.nanmean(corrs)) if corrs else float("nan")
 
