@@ -10,6 +10,66 @@ Each released version is archived on Zenodo (concept DOI
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-25
+
+### Added
+
+- FCR throughput postprocessing and a throughput-approximation validation
+  (`examples/illustrative_example/fcr_throughput/verify_fcr_throughput.py`):
+  verifies the intra-interval energy throughput implied by droop activation.
+- Reserve stress test (`examples/illustrative_example/feasibility/stress_test_reserve.py`):
+  probes how far the energy-reserve headroom protects against unforeseen FCR
+  activation.
+- Imbalance-vs-activation analysis
+  (`examples/illustrative_example/feasibility/imbalance_vs_activation.py`):
+  splits settled energy into the share compensated as FCR activation versus the
+  share settled at imbalance (reBAP) prices.
+- Fallback-provenance reporting: per-step solver outcome (`pass1_termination`)
+  recorded through the MPC loop, and a fallback-event table
+  (`examples/illustrative_example/feasibility/build_fallback_events.py`,
+  `extract_diagnostics.py`) that traces why each imbalance fallback occurred
+  (infeasibility versus a time limit or a numerical failure).
+- Forecast diagnostics script
+  (`examples/illustrative_example/sensitivity/forecast_diagnostics.py`) with
+  accompanying tests.
+- Efficiency sensitivity analysis: round-trip-efficiency sweep configs
+  (`eta_090`…`eta_100`) and matching example virtual-battery flexibility bands.
+- Reserve-headroom intrusion diagnostics: the soft FCR energy reserve now
+  exports its own `reserve_slack_up/dn_kwh` dispatch columns and KPIs
+  (`reserve_slack_steps`, `reserve_slack_kwh`, `reserve_slack_kwh_max`), split
+  from the energy-band slack so a buffer intrusion (E stays inside the physical
+  band) is distinguished from a band violation (E leaves the band).
+- Binary variables included in the computational-size reporting.
+
+### Changed
+
+- FCR energy reserve is now efficiency-aware: the headroom carved out of the
+  battery-side state is scaled per end (`eta_c · r` below the upper band for a
+  charging down-activation, `r / eta_d` above the lower band for a discharging
+  up-activation) instead of a single grid-side `r`.
+- Solver-outcome handling reworked: a dedicated `SolveNotAccepted` exception
+  carries the solver status and termination condition, and the model is solved
+  without auto-loading the solution so an infeasible first pass is reported as
+  such rather than masked as a generic error.
+- Illustrative-example README restructured; documentation of the publication
+  analyses expanded; reserve stress test and imbalance-vs-activation moved out of
+  the main illustrative walkthrough.
+- Detail and comparison plots refined: transaction fees clarified in the
+  comparison-plot legend, detail-plot legend/zoom-window and figure naming
+  updated, quickstart figure renamed.
+- TeX/table generation updated for month runtimes, ablation outputs, and the
+  reliability table.
+- Golden/expected KPIs refreshed to reflect the model and analysis changes above.
+- Code Ocean capsule link updated.
+
+### Fixed
+
+- End-exclusive simulation window: the realized/forecast price slices and the
+  FCR-product slice now use a strict `< end` boundary, so the terminal timestamp
+  is no longer dispatched and settled as an extra interval (root-cause fix for
+  spurious terminal-step fallbacks).
+- Ruff formatting in the reserve stress test and a unit-test bug fix.
+
 ## [2.3.0] - 2026-12-15
 
 ### Added
@@ -153,7 +213,8 @@ Reproducibility & Python API release.
 - Initial public release: rolling-horizon MPC optimization framework for
   energy-flexibility commercialization in logistics depots with electric trucks.
 
-[Unreleased]: https://github.com/TUMFTM/flex-depot/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/TUMFTM/flex-depot/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/TUMFTM/flex-depot/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/TUMFTM/flex-depot/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/TUMFTM/flex-depot/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/TUMFTM/flex-depot/compare/v2.0.1...v2.1.0
