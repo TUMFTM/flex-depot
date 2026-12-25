@@ -1,3 +1,4 @@
+
 # Illustrative example
 
 Four scenarios of increasing capability, all on the bundled example depot
